@@ -3,7 +3,14 @@ from matplotlib.animation import FuncAnimation
 import argparse
 import sys
 
-from boids import config, boids_initialize, boids_update, boids_behavior_avoid
+from boids import (
+    config,
+    boids_initialize,
+    boids_update,
+    boids_behavior_avoid,
+    boids_behavior_align,
+    boids_behavior_cohere,
+)
 
 
 def main():
@@ -66,7 +73,9 @@ def main():
         nonlocal positions, velocities, arrows
 
         positions, velocities = boids_update(
-            [boids_behavior_avoid], positions, velocities
+            [boids_behavior_avoid, boids_behavior_align, boids_behavior_cohere],
+            positions,
+            velocities,
         )
 
         scatter._offsets3d = (positions[:, 0], positions[:, 1], positions[:, 2])
