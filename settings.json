@@ -1,10 +1,10 @@
 {
-	"boid_count": 200,
+	"boid_count": 100,
 	"domain_size": 100.0,
 	"initial_velocity": 0.1,
 	"min_speed": 0.01,
 	"max_speed": 1.0,
-	"max_acceleration": 0.1,
-	"vision_range": 1.0,
-	"vision_angle": 1.0
+	"max_acceleration": 0.5,
+	"vision_range": 20.0,
+	"vision_angle": 180.0
 }

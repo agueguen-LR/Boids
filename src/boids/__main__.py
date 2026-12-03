@@ -3,7 +3,7 @@ from matplotlib.animation import FuncAnimation
 import argparse
 import sys
 
-from boids import config, initialize_boids, update_boids
+from boids import config, boids_initialize, boids_update, boids_behavior_avoid
 
 
 def main():
@@ -28,7 +28,7 @@ def main():
         print(f"Error: {e}")
         sys.exit(1)
 
-    positions, velocities = initialize_boids()
+    positions, velocities = boids_initialize()
 
     # Create figure
     fig = plt.figure(figsize=(10, 8))
@@ -59,13 +59,15 @@ def main():
         velocities[:, 1],
         velocities[:, 2],
         color="orange",
-        length=1,
+        length=10,
     )
 
     def animate(frame):
         nonlocal positions, velocities, arrows
 
-        positions, velocities = update_boids([], positions, velocities)
+        positions, velocities = boids_update(
+            [boids_behavior_avoid], positions, velocities
+        )
 
         scatter._offsets3d = (positions[:, 0], positions[:, 1], positions[:, 2])
 
@@ -79,7 +81,7 @@ def main():
             velocities[:, 1],
             velocities[:, 2],
             color="orange",
-            length=1,
+            length=10,
         )
 
         ax.set_title(f"Boids Simulation - Frame {frame}")
