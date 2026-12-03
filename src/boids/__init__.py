@@ -1,8 +1,12 @@
 from importlib.metadata import version
 
-from .Boids import Boids
-from .BoidView import BoidView
+from .config import boids_settings
+from .entities import initialize_boids, update_boids
 
-__all__ = ["Boids", "BoidView"]
+__all__ = [
+    "boids_settings",
+    "initialize_boids",
+    "update_boids",
+]
 
 __version__ = version("boids")
