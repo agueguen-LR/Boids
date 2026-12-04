@@ -9,5 +9,18 @@
 	"vision_angle": 230.0,
 	"avoidance_weight": 0.5,
 	"alignment_weight": 0.6,
-	"cohesion_weight": 0.7
+	"cohesion_weight": 0.7,
+	"obstacles": [
+		{
+			"type": "sphere",
+			"position": [90.0, 90.0, 90.0],
+			"radius": 5.0
+		},
+		{
+			"type": "cylinder",
+			"position": [20.0, 30.0, 20.0],
+			"radius": 5.0,
+			"height": 20.0
+		}
+	]
 }
