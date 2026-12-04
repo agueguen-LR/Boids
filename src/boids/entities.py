@@ -2,6 +2,7 @@ from typing import Callable
 from scipy.spatial import KDTree
 import numpy as np
 import numba
+import inspect
 
 from boids import config
 
@@ -51,9 +52,6 @@ def boids_update(
     max_acceleration = config.boids_settings.get("max_acceleration", 0.1)
     vision_range = config.boids_settings.get("vision_range", 1.0)
     vision_angle = config.boids_settings.get("vision_angle", 180.0)
-    avoidance_coefficient = config.boids_settings.get("avoidance_coefficient", 1.0)
-    alignment_coefficient = config.boids_settings.get("alignment_coefficient", 1.0)
-    cohesion_coefficient = config.boids_settings.get("cohesion_coefficient", 1.0)
 
     # nearby is calculated outside of the compute_vision_masks function
     # because kdtree is incompatible with numba's nopython compilation
@@ -72,18 +70,25 @@ def boids_update(
     )
 
     accelerations = np.zeros_like(velocities)
+    available_args = {
+        "positions": positions,
+        "velocities": velocities,
+        "vision_mask": vision_mask,
+        "domain_size": domain_size,
+        "avoidance_weight": config.boids_settings["avoidance_weight"],
+        "alignment_weight": config.boids_settings["alignment_weight"],
+        "cohesion_weight": config.boids_settings["cohesion_weight"],
+    }
     for behaviour in behaviours:
-        accelerations += behaviour(
-            positions,
-            velocities,
-            vision_mask,
-            (
-                domain_size,
-                avoidance_coefficient,
-                alignment_coefficient,
-                cohesion_coefficient,
-            ),
-        )
+        signature = inspect.signature(behaviour)
+
+        kwargs = {
+            name: available_args[name]
+            for name in signature.parameters
+            if name in available_args
+        }
+
+        accelerations += behaviour(**kwargs)
 
     # Limit acceleration per boid
     acc_magnitudes = np.linalg.norm(accelerations, axis=1)
