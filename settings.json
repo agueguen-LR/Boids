@@ -10,11 +10,23 @@
 	"avoidance_weight": 0.7,
 	"alignment_weight": 0.6,
 	"cohesion_weight": 0.5,
+	"obstacle_avoidance_weight": 10.0,
+	"obstacle_avoidance_distance": 10.0,
 	"obstacles": [
 		{
 			"type": "sphere",
-			"position": [90.0, 90.0, 90.0],
-			"radius": 5.0
+			"position": [25.0, 25.0, 25.0],
+			"radius": 20.0
+		},
+		{
+			"type": "sphere",
+			"position": [75.0, 75.0, 75.0],
+			"radius": 20.0
+		},
+		{
+			"type": "sphere",
+			"position": [75.0, 25.0, 75.0],
+			"radius": 20.0
 		},
 		{
 			"type": "cylinder",

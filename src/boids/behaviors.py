@@ -116,3 +116,66 @@ def boids_behavior_cohere(
         acceleration[i] *= cohesion_weight / magnitude
 
     return acceleration
+
+
+@numba.njit(cache=True)
+def boids_behavior_avoid_obstacles(
+    positions: np.ndarray,
+    velocities: np.ndarray,
+    obstacle_types: np.ndarray,
+    obstacle_positions: np.ndarray,
+    obstacle_radii: np.ndarray,
+    obstacle_heights: np.ndarray,
+    domain_size: float,
+    obstacle_avoidance_weight: float,
+    obstacle_avoidance_distance: float,
+) -> np.ndarray:
+    """
+    Calculate obstacle avoidance acceleration for each boid.
+
+    Obstacle types:
+        0: Sphere
+        1: Vertical cylinder (axis along Z)
+
+    Args:
+        positions: (num_boids, 3) boid positions.
+        velocities: (num_boids, 3) boid velocities.
+        obstacle_types: (num_obstacles,) integer obstacle types.
+        obstacle_positions: (num_obstacles, 3) obstacle centers.
+        obstacle_radii: (num_obstacles,) obstacle radii.
+        obstacle_heights: (num_obstacles,) cylinder heights. Ignored for spheres.
+        domain_size: Periodic cubic domain size.
+        obstacle_avoidance_weight: Strength of obstacle avoidance acceleration.
+        odstacle_avoidance_distance: Distance at which obstacle avoidance starts.
+
+    Returns:
+        (num_boids, 3) avoidance acceleration.
+    """
+    num_boids = len(positions)
+    num_obstacles = len(obstacle_positions)
+
+    acceleration = np.zeros_like(velocities)
+
+    for i in numba.prange(num_boids):
+        for j in range(num_obstacles):
+            # Minimum-image displacement from obstacle to boid.
+            relative = positions[i] - obstacle_positions[j]
+            relative -= domain_size * np.round(relative / domain_size)
+
+            radius = obstacle_radii[j]
+
+            # Sphere.
+            if obstacle_types[j] == 0:
+                distance = np.linalg.norm(relative)
+                surface_distance = distance - radius
+                if surface_distance < obstacle_avoidance_distance:
+                    direction = relative / distance
+
+                    strength = (
+                        obstacle_avoidance_weight
+                        * (obstacle_avoidance_distance - surface_distance)
+                        / obstacle_avoidance_distance
+                    )
+                    acceleration[i] += strength * direction
+
+    return acceleration

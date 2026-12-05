@@ -78,6 +78,14 @@ def boids_update(
         "avoidance_weight": config.boids_settings["avoidance_weight"],
         "alignment_weight": config.boids_settings["alignment_weight"],
         "cohesion_weight": config.boids_settings["cohesion_weight"],
+        "obstacle_avoidance_weight": config.boids_settings["obstacle_avoidance_weight"],
+        "obstacle_avoidance_distance": config.boids_settings[
+            "obstacle_avoidance_distance"
+        ],
+        "obstacle_types": config.boids_settings["obstacles"]["types"],
+        "obstacle_positions": config.boids_settings["obstacles"]["positions"],
+        "obstacle_radii": config.boids_settings["obstacles"]["radii"],
+        "obstacle_heights": config.boids_settings["obstacles"]["heights"],
     }
     for behaviour in behaviours:
         signature = inspect.signature(behaviour)

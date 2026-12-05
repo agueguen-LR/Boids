@@ -1,3 +1,4 @@
+import numpy as np
 import math
 import json
 import sys
@@ -16,6 +17,8 @@ REQUIRED_SETTINGS = {
     "avoidance_weight": (int, float),
     "alignment_weight": (int, float),
     "cohesion_weight": (int, float),
+    "obstacle_avoidance_weight": (int, float),
+    "obstacle_avoidance_distance": (int, float),
     "obstacles": list,
 }
 
@@ -32,6 +35,8 @@ ACCEPTABLE_RANGES = {
     "avoidance_weight": (0.0, 10.0),
     "alignment_weight": (0.0, 10.0),
     "cohesion_weight": (0.0, 10.0),
+    "obstacle_avoidance_weight": (0.0, 10.0),
+    "obstacle_avoidance_distance": (0.01, 1000.0),
 }
 
 
@@ -171,5 +176,31 @@ def load_settings(file_path: str) -> None:
 
     # Validate settings
     __validate_settings(settings)
+
+    # Convert json obstacles to arrays for easier handling
+    obstacles = settings["obstacles"]
+    obstacle_type_mapping = {
+        "sphere": 0,
+        "cylinder": 1,
+    }
+    obstacle_types = np.array(
+        [obstacle_type_mapping[obstacle["type"]] for obstacle in obstacles],
+        dtype=np.int64,
+    )
+    obstacle_positions = np.array(
+        [obstacle["position"] for obstacle in obstacles], dtype=np.float64
+    ).reshape(-1, 3)
+    obstacle_radii = np.array(
+        [obstacle["radius"] for obstacle in obstacles], dtype=np.float64
+    )
+    obstacle_heights = np.array(
+        [obstacle.get("height", 0.0) for obstacle in obstacles], dtype=np.float64
+    )
+    settings["obstacles"] = {
+        "types": obstacle_types,
+        "positions": obstacle_positions,
+        "radii": obstacle_radii,
+        "heights": obstacle_heights,
+    }
 
     boids_settings = settings
