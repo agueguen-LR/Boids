@@ -7,9 +7,12 @@ import inspect
 from boids import config
 
 
-def boids_initialize() -> tuple[np.ndarray, np.ndarray]:
+def boids_initialize(count: int) -> tuple[np.ndarray, np.ndarray]:
     """
     Initialize the positions of the boids in a 3D space.
+
+    Args:
+      count (int): Amount of Boids to initialize.
 
     Returns:
         tuple[np.ndarray, np.ndarray]: A tuple containing two numpy arrays:
@@ -18,13 +21,12 @@ def boids_initialize() -> tuple[np.ndarray, np.ndarray]:
             - velocities: A numpy array of shape (num_boids, 3) representing the
               initial velocities of the boids in 3D space.
     """
-    boid_count = config.boids_settings.get("boid_count", 100)
     domain_size = config.boids_settings.get("domain_size", 10.0)
 
     # random positions within the domain size
-    positions = np.random.rand(boid_count, 3) * domain_size
+    positions = np.random.rand(count, 3) * domain_size
     # random velocities within a unit sphere
-    velocities = np.random.randn(boid_count, 3)
+    velocities = np.random.randn(count, 3)
     velocities /= np.linalg.norm(velocities, axis=1)[:, np.newaxis]
 
     return positions, velocities

@@ -33,7 +33,6 @@ def boids_behavior_avoid(
             continue
 
         relative = neighbors - positions[i]
-        # Apply minimum-image convention for periodic boundaries
         relative -= domain_size * np.round(relative / domain_size)
         distances_sq = np.sum(relative**2, axis=1)
 
@@ -134,10 +133,8 @@ def boids_behavior_avoid_obstacles(
     Args:
         positions: (num_boids, 3) boid positions.
         velocities: (num_boids, 3) boid velocities.
-        obstacle_types: (num_obstacles,) integer obstacle types.
         obstacle_positions: (num_obstacles, 3) obstacle centers.
         obstacle_radii: (num_obstacles,) obstacle radii.
-        obstacle_heights: (num_obstacles,) cylinder heights. Ignored for spheres.
         domain_size: Periodic cubic domain size.
         obstacle_avoidance_weight: Strength of obstacle avoidance acceleration.
         odstacle_avoidance_distance: Distance at which obstacle avoidance starts.

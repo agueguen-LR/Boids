@@ -37,9 +37,11 @@ def main():
         print(f"Error: {e}")
         sys.exit(1)
 
-    positions, velocities = boids_initialize()
-
     settings = config.boids_settings
+    prey_positions, prey_velocities = boids_initialize(settings["prey_count"])
+    predator_positions, predator_velocities = boids_initialize(
+        settings["predator_count"]
+    )
     domain_size = settings["domain_size"]
     obstacles = settings["obstacles"]
     avoidance_distance = settings["obstacle_avoidance_distance"]
@@ -82,7 +84,7 @@ def main():
 
     # Initial boid colors based on obstacle proximity.
     colors = get_boid_colors(
-        positions,
+        prey_positions,
         obstacles,
         avoidance_distance,
         domain_size,
@@ -90,9 +92,9 @@ def main():
 
     # Initial scatter plot.
     scatter = ax.scatter(
-        positions[:, 0],
-        positions[:, 1],
-        positions[:, 2],
+        prey_positions[:, 0],
+        prey_positions[:, 1],
+        prey_positions[:, 2],
         c=colors,
         s=55,
         edgecolors="white",
@@ -101,14 +103,28 @@ def main():
         depthshade=False,
     )
 
+    # Initial predator scatter plot.
+    predator_scatter = ax.scatter(
+        predator_positions[:, 0],
+        predator_positions[:, 1],
+        predator_positions[:, 2],
+        c="#ef4444",
+        s=100,
+        marker="^",
+        edgecolors="white",
+        linewidths=0.8,
+        alpha=0.95,
+        depthshade=False,
+    )
+
     # Initial velocity arrows.
     arrows = ax.quiver(
-        positions[:, 0],
-        positions[:, 1],
-        positions[:, 2],
-        velocities[:, 0],
-        velocities[:, 1],
-        velocities[:, 2],
+        prey_positions[:, 0],
+        prey_positions[:, 1],
+        prey_positions[:, 2],
+        prey_velocities[:, 0],
+        prey_velocities[:, 1],
+        prey_velocities[:, 2],
         color="#fbbf24",
         length=4,
         normalize=True,
@@ -135,29 +151,45 @@ def main():
 
     # Animation.
     def animate(frame):
-        nonlocal positions, velocities, arrows
+        nonlocal prey_positions, prey_velocities
+        nonlocal predator_positions, predator_velocities, arrows
 
-        positions, velocities = boids_update(
+        # Update prey with their behaviours.
+        prey_positions, prey_velocities = boids_update(
             [
                 boids_behavior_avoid,
                 boids_behavior_align,
                 boids_behavior_cohere,
                 boids_behavior_avoid_obstacles,
             ],
-            positions,
-            velocities,
+            prey_positions,
+            prey_velocities,
         )
 
-        # Update boid positions.
+        # Update predators without behaviours.
+        predator_positions, predator_velocities = boids_update(
+            [],
+            predator_positions,
+            predator_velocities,
+        )
+
+        # Update prey positions.
         scatter._offsets3d = (
-            positions[:, 0],
-            positions[:, 1],
-            positions[:, 2],
+            prey_positions[:, 0],
+            prey_positions[:, 1],
+            prey_positions[:, 2],
+        )
+
+        # Update predator positions.
+        predator_scatter._offsets3d = (
+            predator_positions[:, 0],
+            predator_positions[:, 1],
+            predator_positions[:, 2],
         )
 
         # Update colors based on obstacle proximity.
         colors = get_boid_colors(
-            positions,
+            prey_positions,
             obstacles,
             avoidance_distance,
             domain_size,
@@ -168,12 +200,12 @@ def main():
         arrows.remove()
 
         arrows = ax.quiver(
-            positions[:, 0],
-            positions[:, 1],
-            positions[:, 2],
-            velocities[:, 0],
-            velocities[:, 1],
-            velocities[:, 2],
+            prey_positions[:, 0],
+            prey_positions[:, 1],
+            prey_positions[:, 2],
+            prey_velocities[:, 0],
+            prey_velocities[:, 1],
+            prey_velocities[:, 2],
             color="#fbbf24",
             length=4,
             normalize=True,

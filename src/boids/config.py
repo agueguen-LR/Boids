@@ -6,7 +6,8 @@ import sys
 boids_settings = {}
 
 REQUIRED_SETTINGS = {
-    "boid_count": int,
+    "prey_count": int,
+    "predator_count": int,
     "domain_size": (int, float),
     "initial_velocity": (int, float),
     "max_speed": (int, float),
@@ -24,7 +25,8 @@ REQUIRED_SETTINGS = {
 
 
 ACCEPTABLE_RANGES = {
-    "boid_count": (1, 10000),
+    "prey_count": (1, 10000),
+    "predator_count": (1, 10000),
     "domain_size": (0.1, 10000.0),
     "initial_velocity": (0.01, 100.0),
     "min_speed": (0.01, 100.0),
