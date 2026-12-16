@@ -122,20 +122,14 @@ def boids_behavior_cohere(
 def boids_behavior_avoid_obstacles(
     positions: np.ndarray,
     velocities: np.ndarray,
-    obstacle_types: np.ndarray,
     obstacle_positions: np.ndarray,
     obstacle_radii: np.ndarray,
-    obstacle_heights: np.ndarray,
     domain_size: float,
     obstacle_avoidance_weight: float,
     obstacle_avoidance_distance: float,
 ) -> np.ndarray:
     """
     Calculate obstacle avoidance acceleration for each boid.
-
-    Obstacle types:
-        0: Sphere
-        1: Vertical cylinder (axis along Z)
 
     Args:
         positions: (num_boids, 3) boid positions.
@@ -164,18 +158,16 @@ def boids_behavior_avoid_obstacles(
 
             radius = obstacle_radii[j]
 
-            # Sphere.
-            if obstacle_types[j] == 0:
-                distance = np.linalg.norm(relative)
-                surface_distance = distance - radius
-                if surface_distance < obstacle_avoidance_distance:
-                    direction = relative / distance
+            distance = np.linalg.norm(relative)
+            surface_distance = distance - radius
+            if surface_distance < obstacle_avoidance_distance:
+                direction = relative / distance
 
-                    strength = (
-                        obstacle_avoidance_weight
-                        * (obstacle_avoidance_distance - surface_distance)
-                        / obstacle_avoidance_distance
-                    )
-                    acceleration[i] += strength * direction
+                strength = (
+                    obstacle_avoidance_weight
+                    * (obstacle_avoidance_distance - surface_distance)
+                    / obstacle_avoidance_distance
+                )
+                acceleration[i] += strength * direction
 
     return acceleration

@@ -96,12 +96,6 @@ def __validate_settings(settings: dict) -> None:
             errors.append(f"Obstacle {i}: must be a JSON object.")
             continue
 
-        obstacle_type = obstacle.get("type")
-
-        if obstacle_type not in ("sphere", "cylinder"):
-            errors.append(f"Obstacle {i}: unsupported type '{obstacle_type}'.")
-            continue
-
         position = obstacle.get("position")
         size = obstacle.get("size")
 
@@ -116,12 +110,6 @@ def __validate_settings(settings: dict) -> None:
 
         if not isinstance(radius, (int, float)) or radius <= 0:
             errors.append(f"Obstacle {i}: radius must be a positive number.")
-
-        if obstacle_type == "cylinder":
-            height = obstacle.get("height")
-
-            if not isinstance(height, (int, float)) or height <= 0:
-                errors.append(f"Obstacle {i}: height must be a positive number.")
 
     if errors:
         raise ValueError("Invalid simulation settings:\n  - " + "\n  - ".join(errors))
@@ -179,28 +167,15 @@ def load_settings(file_path: str) -> None:
 
     # Convert json obstacles to arrays for easier handling
     obstacles = settings["obstacles"]
-    obstacle_type_mapping = {
-        "sphere": 0,
-        "cylinder": 1,
-    }
-    obstacle_types = np.array(
-        [obstacle_type_mapping[obstacle["type"]] for obstacle in obstacles],
-        dtype=np.int64,
-    )
     obstacle_positions = np.array(
         [obstacle["position"] for obstacle in obstacles], dtype=np.float64
     ).reshape(-1, 3)
     obstacle_radii = np.array(
         [obstacle["radius"] for obstacle in obstacles], dtype=np.float64
     )
-    obstacle_heights = np.array(
-        [obstacle.get("height", 0.0) for obstacle in obstacles], dtype=np.float64
-    )
     settings["obstacles"] = {
-        "types": obstacle_types,
         "positions": obstacle_positions,
         "radii": obstacle_radii,
-        "heights": obstacle_heights,
     }
 
     boids_settings = settings

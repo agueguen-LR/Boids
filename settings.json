@@ -11,28 +11,31 @@
 	"alignment_weight": 0.6,
 	"cohesion_weight": 0.5,
 	"obstacle_avoidance_weight": 10.0,
-	"obstacle_avoidance_distance": 10.0,
+	"obstacle_avoidance_distance": 7.5,
 	"obstacles": [
 		{
-			"type": "sphere",
-			"position": [25.0, 25.0, 25.0],
-			"radius": 20.0
+			"position": [25.0, 25.0, 75.0],
+			"radius": 5.0
 		},
 		{
-			"type": "sphere",
 			"position": [75.0, 75.0, 75.0],
-			"radius": 20.0
+			"radius": 5.0
 		},
 		{
-			"type": "sphere",
 			"position": [75.0, 25.0, 75.0],
-			"radius": 20.0
+			"radius": 5.0
 		},
 		{
-			"type": "cylinder",
-			"position": [20.0, 30.0, 20.0],
-			"radius": 5.0,
-			"height": 20.0
+			"position": [75.0, 75.0, 25.0],
+			"radius": 5.0
+		},
+		{
+			"position": [25.0, 75.0, 25.0],
+			"radius": 5.0
+		},
+		{
+			"position": [50.0, 50.0, 50.0],
+			"radius": 5.0
 		}
 	]
 }

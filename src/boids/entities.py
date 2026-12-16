@@ -82,10 +82,8 @@ def boids_update(
         "obstacle_avoidance_distance": config.boids_settings[
             "obstacle_avoidance_distance"
         ],
-        "obstacle_types": config.boids_settings["obstacles"]["types"],
         "obstacle_positions": config.boids_settings["obstacles"]["positions"],
         "obstacle_radii": config.boids_settings["obstacles"]["radii"],
-        "obstacle_heights": config.boids_settings["obstacles"]["heights"],
     }
     for behaviour in behaviours:
         signature = inspect.signature(behaviour)

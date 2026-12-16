@@ -200,125 +200,51 @@ def main():
 
 def draw_obstacles(ax, obstacles, avoidance_distance=0.0):
     """
-    Draw spherical and cylindrical obstacles together with
+    Draw obstacles together with
     their avoidance regions.
     """
 
-    for i in range(len(obstacles["types"])):
+    for i in range(len(obstacles["radii"])):
         x, y, z = obstacles["positions"][i]
         radius = obstacles["radii"][i]
-        obstacle_type = obstacles["types"][i]
 
         avoidance_radius = radius + avoidance_distance
 
-        if obstacle_type == 0:
-            # Sphere.
-            u, v = np.mgrid[
-                0 : 2 * np.pi : 30j,
-                0 : np.pi : 20j,
-            ]
+        u, v = np.mgrid[
+            0 : 2 * np.pi : 30j,
+            0 : np.pi : 20j,
+        ]
 
-            xs = x + radius * np.cos(u) * np.sin(v)
-            ys = y + radius * np.sin(u) * np.sin(v)
-            zs = z + radius * np.cos(v)
+        xs = x + radius * np.cos(u) * np.sin(v)
+        ys = y + radius * np.sin(u) * np.sin(v)
+        zs = z + radius * np.cos(v)
 
-            ax.plot_surface(
-                xs,
-                ys,
-                zs,
-                color="#ef4444",
-                alpha=0.65,
-                edgecolor="#fecaca",
-                linewidth=0.3,
-                shade=True,
-            )
+        ax.plot_surface(
+            xs,
+            ys,
+            zs,
+            color="#ef4444",
+            alpha=0.65,
+            edgecolor="#fecaca",
+            linewidth=0.3,
+            shade=True,
+        )
 
-            # Avoidance zone.
-            xs = x + avoidance_radius * np.cos(u) * np.sin(v)
-            ys = y + avoidance_radius * np.sin(u) * np.sin(v)
-            zs = z + avoidance_radius * np.cos(v)
+        # Avoidance zone.
+        xs = x + avoidance_radius * np.cos(u) * np.sin(v)
+        ys = y + avoidance_radius * np.sin(u) * np.sin(v)
+        zs = z + avoidance_radius * np.cos(v)
 
-            ax.plot_wireframe(
-                xs,
-                ys,
-                zs,
-                color="#f59e0b",
-                alpha=0.45,
-                linewidth=0.7,
-                rstride=2,
-                cstride=2,
-            )
-
-        elif obstacle_type == 1:
-            # Vertical cylinder.
-            height = obstacles["heights"][i]
-
-            theta = np.linspace(0, 2 * np.pi, 40)
-            z_values = np.linspace(
-                z - height / 2,
-                z + height / 2,
-                15,
-            )
-
-            theta, z_values = np.meshgrid(theta, z_values)
-
-            xs = x + radius * np.cos(theta)
-            ys = y + radius * np.sin(theta)
-
-            ax.plot_surface(
-                xs,
-                ys,
-                z_values,
-                color="#ef4444",
-                alpha=0.65,
-                edgecolor="#fecaca",
-                linewidth=0.3,
-            )
-
-            # Cylinder caps.
-            theta = np.linspace(0, 2 * np.pi, 40)
-
-            circle_x = x + radius * np.cos(theta)
-            circle_y = y + radius * np.sin(theta)
-
-            for cap_z in (
-                z - height / 2,
-                z + height / 2,
-            ):
-                ax.plot(
-                    circle_x,
-                    circle_y,
-                    np.full_like(theta, cap_z),
-                    color="#fecaca",
-                    linewidth=1.2,
-                )
-
-            # Avoidance region.
-            expanded_radius = avoidance_radius
-            expanded_height = height + 2 * avoidance_distance
-
-            theta, expanded_z = np.meshgrid(
-                np.linspace(0, 2 * np.pi, 40),
-                np.linspace(
-                    z - expanded_height / 2,
-                    z + expanded_height / 2,
-                    12,
-                ),
-            )
-
-            expanded_x = x + expanded_radius * np.cos(theta)
-            expanded_y = y + expanded_radius * np.sin(theta)
-
-            ax.plot_wireframe(
-                expanded_x,
-                expanded_y,
-                expanded_z,
-                color="#f59e0b",
-                alpha=0.45,
-                linewidth=0.7,
-                rstride=2,
-                cstride=2,
-            )
+        ax.plot_wireframe(
+            xs,
+            ys,
+            zs,
+            color="#f59e0b",
+            alpha=0.45,
+            linewidth=0.7,
+            rstride=2,
+            cstride=2,
+        )
 
 
 def get_boid_colors(positions, obstacles, avoidance_distance, domain_size):
@@ -333,7 +259,7 @@ def get_boid_colors(positions, obstacles, avoidance_distance, domain_size):
     import matplotlib.pyplot as plt
 
     num_boids = len(positions)
-    num_obstacles = len(obstacles["types"])
+    num_obstacles = len(obstacles["radii"])
 
     if num_obstacles == 0 or avoidance_distance <= 0:
         return np.tile(
@@ -352,22 +278,7 @@ def get_boid_colors(positions, obstacles, avoidance_distance, domain_size):
 
             radius = obstacles["radii"][j]
 
-            if obstacles["types"][j] == 0:
-                # Sphere.
-                distance = np.linalg.norm(relative) - radius
-
-            else:
-                # Finite vertical cylinder.
-                height = obstacles["heights"][j]
-
-                radial_distance = np.sqrt(relative[0] ** 2 + relative[1] ** 2)
-
-                q_radial = radial_distance - radius
-                q_vertical = abs(relative[2]) - height / 2
-
-                distance = np.sqrt(
-                    max(q_radial, 0.0) ** 2 + max(q_vertical, 0.0) ** 2
-                ) + min(max(q_radial, q_vertical), 0.0)
+            distance = np.linalg.norm(relative) - radius
 
             min_distances[i] = min(
                 min_distances[i],
