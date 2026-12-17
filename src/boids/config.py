@@ -3,7 +3,7 @@ import math
 import json
 import sys
 
-boids_state: dict = {}
+boids_settings: dict = {}
 
 REQUIRED_SETTINGS = {
     "prey_count": int,
@@ -119,7 +119,7 @@ def __validate_settings(settings: dict) -> None:
         raise ValueError("Invalid simulation settings:\n  - " + "\n  - ".join(errors))
 
 
-def load_settings(file_path: str) -> None:
+def boids_load_settings(file_path: str) -> None:
     """
     Load boid settings from a JSON file.
 
@@ -130,7 +130,7 @@ def load_settings(file_path: str) -> None:
         ValueError: If the file does not exist, is not valid JSON, or does not contain the required settings.
     """
 
-    global boids_state
+    global boids_settings
 
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -182,4 +182,4 @@ def load_settings(file_path: str) -> None:
         "radii": obstacle_radii,
     }
 
-    boids_state = settings
+    boids_settings = settings

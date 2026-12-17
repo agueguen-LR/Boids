@@ -8,6 +8,7 @@ from .behaviors import (
     boids_behavior_avoid_obstacles,
 )
 from .plot import boids_plot_initialize, boids_plot_show, boids_plot_update
+from .config import boids_load_settings
 
 __all__ = [
     "boids_initialize",
@@ -19,6 +20,7 @@ __all__ = [
     "boids_plot_initialize",
     "boids_plot_update",
     "boids_plot_show",
+    "boids_load_settings",
 ]
 
 __version__ = version("boids")

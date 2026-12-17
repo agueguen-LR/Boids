@@ -6,6 +6,7 @@ import time
 
 from boids import config
 from boids.profiler import print_profiles, profile
+from boids import entities
 
 __plot_parameters: dict = {}
 
@@ -220,14 +221,15 @@ def __animate(frame):
 
     __plot_parameters["update_func"]()
 
-    state = config.boids_state
-    domain_size = state["domain_size"]
-    obstacles = state["obstacles"]
-    prey_positions = state["prey_positions"]
-    prey_velocities = state["prey_velocities"]
-    predator_positions = state["predator_positions"]
-    predator_velocities = state["predator_velocities"]
-    avoidance_distance = state["obstacle_avoidance_distance"]
+    state = entities.boids_state
+    settings = config.boids_settings
+    domain_size = settings["domain_size"]
+    obstacles = settings["obstacles"]
+    prey_positions = state["positions"][: settings["prey_count"]]
+    prey_velocities = state["velocities"][: settings["prey_count"]]
+    predator_positions = state["positions"][settings["prey_count"] :]
+    predator_velocities = state["velocities"][settings["prey_count"] :]
+    avoidance_distance = settings["obstacle_avoidance_distance"]
 
     # Update prey positions.
     __plot_parameters["prey_scatter"]._offsets3d = (
@@ -294,14 +296,15 @@ def boids_plot_initialize():
         None
     """
 
-    state = config.boids_state
-    domain_size = state["domain_size"]
-    obstacles = state["obstacles"]
-    prey_positions = state["prey_positions"]
-    prey_velocities = state["prey_velocities"]
-    predator_positions = state["predator_positions"]
-    predator_velocities = state["predator_velocities"]
-    avoidance_distance = state["obstacle_avoidance_distance"]
+    state = entities.boids_state
+    settings = config.boids_settings
+    domain_size = settings["domain_size"]
+    obstacles = settings["obstacles"]
+    prey_positions = state["positions"][: settings["prey_count"]]
+    prey_velocities = state["velocities"][: settings["prey_count"]]
+    predator_positions = state["positions"][settings["prey_count"] :]
+    predator_velocities = state["velocities"][settings["prey_count"] :]
+    avoidance_distance = settings["obstacle_avoidance_distance"]
 
     # Create figure.
     fig = plt.figure(figsize=(13, 10), facecolor="#171923")

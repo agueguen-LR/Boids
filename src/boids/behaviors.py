@@ -4,10 +4,11 @@ import numba
 from boids import config
 
 
-@numba.njit(cache=True)
+@numba.njit(parallel=True, cache=True)
 def boids_behavior_avoid(
     positions: np.ndarray,
     velocities: np.ndarray,
+    boid_types: np.ndarray,
     neighbor_indices: np.ndarray,
     neighbor_offsets: np.ndarray,
     neighbor_visibility: np.ndarray,
@@ -15,17 +16,20 @@ def boids_behavior_avoid(
     avoidance_weight: float,
 ) -> np.ndarray:
     """
-    Calculate the acceleration due to avoidance behavior for each boid based on nearby boids.
+    Calculate avoidance acceleration from visible boids of the same type.
 
     Args:
-        positions (np.ndarray): A numpy array of shape (num_boids, 3) representing the current positions of the boids.
-        velocities (np.ndarray): A numpy array of shape (num_boids, 3) representing the current velocities of the boids.
-        vision_mask (np.ndarray): A boolean numpy array of shape (num_boids, num_boids) indicating which boids are within the vision range and angle of each boid.
-        domain_size (float): The size of the simulation domain.
-        avoidance_weight (float): The weight for the avoidance behavior.
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers, shape (num_boids,).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        neighbor_visibility: Visibility flags corresponding to neighbour_indices.
+        domain_size: Length of the cubic simulation domain.
+        avoidance_weight: Avoidance acceleration weight.
 
     Returns:
-        np.ndarray: A numpy array of shape (num_boids, 3) representing the avoidance acceleration for each boid.
+        Avoidance accelerations, shape (num_boids, 3).
     """
     acceleration = np.zeros_like(velocities)
 
@@ -33,68 +37,95 @@ def boids_behavior_avoid(
         start = neighbor_offsets[i]
         end = neighbor_offsets[i + 1]
 
-        visible = neighbor_visibility[start:end]
-        neighbors = positions[neighbor_indices[start:end][visible]]
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
 
-        if len(neighbors) == 0:
-            continue
+            # Only avoid members of same type
+            if boid_types[neighbor] != boid_types[i]:
+                continue
 
-        relative = neighbors - positions[i]
-        relative -= domain_size * np.round(relative / domain_size)
-        distances_sq = np.sum(relative**2, axis=1)
+            relative = positions[neighbor] - positions[i]
+            relative -= domain_size * np.round(relative / domain_size)
 
-        acceleration[i] = -np.sum(relative / distances_sq[:, np.newaxis], axis=0)
+            distance_sq = np.dot(relative, relative)
+
+            if distance_sq == 0:
+                continue
+
+            acceleration[i] -= relative / distance_sq
+
         magnitude = np.linalg.norm(acceleration[i])
-        acceleration[i] *= avoidance_weight / magnitude
+        if magnitude != 0:
+            acceleration[i] *= avoidance_weight / magnitude
 
     return acceleration
 
 
-@numba.njit(cache=True)
+@numba.njit(parallel=True, cache=True)
 def boids_behavior_align(
     positions: np.ndarray,
     velocities: np.ndarray,
+    boid_types: np.ndarray,
     neighbor_indices: np.ndarray,
     neighbor_offsets: np.ndarray,
     neighbor_visibility: np.ndarray,
     alignment_weight: float,
 ) -> np.ndarray:
     """
-    Calculate the acceleration due to alignment behavior for each boid based on nearby boids.
+    Calculate alignment acceleration using visible boids of the same type.
 
     Args:
-        positions (np.ndarray): A numpy array of shape (num_boids, 3) representing the current positions of the boids.
-        velocities (np.ndarray): A numpy array of shape (num_boids, 3) representing the current velocities of the boids.
-        vision_mask (np.ndarray): A boolean numpy array of shape (num_boids, num_boids) indicating which boids are within the vision range and angle of each boid.
-        alignment_weight (float): The weight for the alignment behavior.
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers, shape (num_boids,).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        neighbor_visibility: Visibility flags corresponding to neighbour_indices.
+        alignment_weight: Alignment acceleration weight.
 
     Returns:
-        np.ndarray: A numpy array of shape (num_boids, 3) representing the alignment acceleration for each boid.
+        Alignment accelerations, shape (num_boids, 3).
     """
     acceleration = np.zeros_like(velocities)
 
     for i in numba.prange(len(positions)):
+        # only prey align
+        if boid_types[i] != 0:
+            continue
+
         start = neighbor_offsets[i]
         end = neighbor_offsets[i + 1]
 
-        visible = neighbor_visibility[start:end]
-        neighbors = neighbor_indices[start:end][visible]
+        total_velocity = np.zeros(3)
+        count = 0
 
-        if len(neighbors) == 0:
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
+
+            # only align with other prey
+            if boid_types[neighbor] != 0:
+                continue
+
+            total_velocity += velocities[neighbor]
+            count += 1
+
+        if count == 0:
             continue
 
-        average_velocity = np.sum(velocities[neighbors], axis=0) / len(neighbors)
-        acceleration[i] = average_velocity - velocities[i]
+        acceleration[i] = total_velocity / count - velocities[i]
+
         magnitude = np.linalg.norm(acceleration[i])
-        acceleration[i] *= alignment_weight / magnitude
+        if magnitude != 0:
+            acceleration[i] *= alignment_weight / magnitude
 
     return acceleration
 
 
-@numba.njit(cache=True)
+@numba.njit(parallel=True, cache=True)
 def boids_behavior_cohere(
     positions: np.ndarray,
     velocities: np.ndarray,
+    boid_types: np.ndarray,
     neighbor_indices: np.ndarray,
     neighbor_offsets: np.ndarray,
     neighbor_visibility: np.ndarray,
@@ -102,38 +133,55 @@ def boids_behavior_cohere(
     cohesion_weight: float,
 ) -> np.ndarray:
     """
-    Calculate the acceleration due to cohesion behavior for each boid based on nearby boids.
+    Calculate cohesion acceleration using visible boids of the same type.
 
     Args:
-        positions (np.ndarray): A numpy array of shape (num_boids, 3) representing the current positions of the boids.
-        velocities (np.ndarray): A numpy array of shape (num_boids, 3) representing the current velocities of the boids.
-        vision_mask (np.ndarray): A boolean numpy array of shape (num_boids, num_boids) indicating which boids are within the vision range and angle of each boid.
-        domain_size (float): The size of the simulation domain.
-        cohesion_weight (float): The weight for the cohesion behavior.
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers, shape (num_boids,).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        neighbor_visibility: Visibility flags corresponding to neighbour_indices.
+        domain_size: Length of the cubic simulation domain.
+        cohesion_weight: Cohesion acceleration weight.
 
     Returns:
-        np.ndarray: A numpy array of shape (num_boids, 3) representing the cohesion acceleration for each boid.
+        Cohesion accelerations, shape (num_boids, 3).
     """
     acceleration = np.zeros_like(velocities)
 
     for i in numba.prange(len(positions)):
+        # only prey cohede
+        if boid_types[i] != 0:
+            continue
+
         start = neighbor_offsets[i]
         end = neighbor_offsets[i + 1]
 
-        visible = neighbor_visibility[start:end]
-        neighbors = neighbor_indices[start:end][visible]
+        center_of_mass = np.zeros(3)
+        count = 0
 
-        if len(neighbors) == 0:
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
+
+            # only cohede with other prey
+            if boid_types[neighbor] != 0:
+                continue
+
+            relative = positions[neighbor] - positions[i]
+            relative -= domain_size * np.round(relative / domain_size)
+
+            center_of_mass += relative
+            count += 1
+
+        if count == 0:
             continue
 
-        # take periodic boundary conditions into account when
-        # calculating the center of mass
-        relative = positions[neighbors] - positions[i]
-        relative -= domain_size * np.round(relative / domain_size)
-        center_of_mass = np.sum(relative, axis=0) / len(relative)
-        acceleration[i] = center_of_mass
-        magnitude = np.linalg.norm(acceleration[i])
-        acceleration[i] *= cohesion_weight / magnitude
+        center_of_mass /= count
+        magnitude = np.linalg.norm(center_of_mass)
+
+        if magnitude != 0:
+            acceleration[i] = center_of_mass * cohesion_weight / magnitude
 
     return acceleration
 

@@ -3,7 +3,7 @@ import argparse
 import sys
 
 from boids import (
-    config,
+    boids_load_settings,
     boids_initialize,
     boids_update,
     boids_behavior_avoid,
@@ -33,39 +33,23 @@ def main():
         sys.exit(1)
 
     try:
-        # initializes config.boids_state
-        config.load_settings(args.file)
+        # initializes config.boids_settings
+        boids_load_settings(args.file)
     except ValueError as e:
         print(f"Error: {e}")
         sys.exit(1)
 
-    state = config.boids_state
-    state["prey_positions"], state["prey_velocities"] = boids_initialize(
-        state["prey_count"]
-    )
-    state["predator_positions"], state["predator_velocities"] = boids_initialize(
-        state["predator_count"]
-    )
+    boids_initialize()
 
     # Per frame update function for displaying animations
     def update():
-        # Update prey
-        state["prey_positions"], state["prey_velocities"] = boids_update(
+        boids_update(
             [
                 boids_behavior_avoid,
                 boids_behavior_align,
                 boids_behavior_cohere,
                 boids_behavior_avoid_obstacles,
-            ],
-            state["prey_positions"],
-            state["prey_velocities"],
-        )
-
-        # Update predators
-        state["predator_positions"], state["predator_velocities"] = boids_update(
-            [],
-            state["predator_positions"],
-            state["predator_velocities"],
+            ]
         )
 
     boids_plot_initialize()

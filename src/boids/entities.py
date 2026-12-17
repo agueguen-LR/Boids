@@ -5,39 +5,41 @@ import numba
 import inspect
 
 from boids import config
-
 from boids.profiler import profile
 
+boids_state = {}
 
-def boids_initialize(count: int) -> tuple[np.ndarray, np.ndarray]:
+
+def boids_initialize():
     """
     Initialize the positions of the boids in a 3D space.
-
-    Args:
-      count (int): Amount of Boids to initialize.
-
-    Returns:
-        tuple[np.ndarray, np.ndarray]: A tuple containing two numpy arrays:
-            - positions: A numpy array of shape (num_boids, 3) representing the
-              starting positions of the boids in 3D space.
-            - velocities: A numpy array of shape (num_boids, 3) representing the
-              initial velocities of the boids in 3D space.
     """
-    domain_size = config.boids_state["domain_size"]
+    global boids_state
+    settings = config.boids_settings
+    domain_size = settings["domain_size"]
+    count = settings["prey_count"] + settings["predator_count"]
 
     # random positions within the domain size
-    positions = np.random.rand(count, 3) * domain_size
+    boids_state["positions"] = np.random.rand(count, 3) * domain_size
     # random velocities within a unit sphere
     velocities = np.random.randn(count, 3)
     velocities /= np.linalg.norm(velocities, axis=1)[:, np.newaxis]
+    boids_state["velocities"] = velocities
 
-    return positions, velocities
+    boids_state["accelerations"] = np.zeros_like(velocities)
+
+    boids_state["types"] = np.concatenate(
+        (
+            np.zeros(settings["prey_count"], dtype=np.int8),
+            np.ones(settings["predator_count"], dtype=np.int8),
+        )
+    )
 
 
 @profile
 def boids_update(
-    behaviours: list[Callable], positions: np.ndarray, velocities: np.ndarray
-) -> tuple[np.ndarray, np.ndarray]:
+    behaviors: list[Callable],
+):
     """
     Update boid positions and velocities according to their behaviours.
 
@@ -49,23 +51,21 @@ def boids_update(
     periodic boundary conditions.
 
     Args:
-        behaviours (list[Callable]): Behaviour functions used to calculate
+        behaviors (list[Callable]): Behaviour functions used to calculate
             boid accelerations.
-        positions (np.ndarray): Current boid positions, shape (num_boids, 3).
-        velocities (np.ndarray): Current boid velocities, shape (num_boids, 3).
-
-    Returns:
-        tuple[np.ndarray, np.ndarray]:
-            - Updated positions, shape (num_boids, 3).
-            - Updated velocities, shape (num_boids, 3).
     """
-    state = config.boids_state
-    domain_size = state["domain_size"]
-    min_speed = state["min_speed"]
-    max_speed = state["max_speed"]
-    max_acceleration = state["max_acceleration"]
-    vision_range = state["vision_range"]
-    vision_angle = state["vision_angle"]
+    global boids_state
+    positions = boids_state["positions"]
+    velocities = boids_state["velocities"]
+    accelerations = boids_state["accelerations"]
+
+    settings = config.boids_settings
+    domain_size = settings["domain_size"]
+    min_speed = settings["min_speed"]
+    max_speed = settings["max_speed"]
+    max_acceleration = settings["max_acceleration"]
+    vision_range = settings["vision_range"]
+    vision_angle = settings["vision_angle"]
 
     # nearby is calculated outside of the compute_vision_masks function
     # because kdtree is incompatible with numba's nopython compilation
@@ -89,25 +89,26 @@ def boids_update(
         domain_size,
     )
 
-    accelerations = np.zeros_like(velocities)
+    accelerations[:, :] = 0.0
     available_args = {
         "positions": positions,
         "velocities": velocities,
+        "boid_types": boids_state["types"],
         "neighbor_indices": neighbor_indices,
         "neighbor_offsets": neighbor_offsets,
         "neighbor_visibility": neighbor_visibility,
         "domain_size": domain_size,
-        "avoidance_weight": state["avoidance_weight"],
-        "alignment_weight": state["alignment_weight"],
-        "cohesion_weight": state["cohesion_weight"],
-        "chase_weight": state["chase_weight"],
-        "obstacle_avoidance_weight": state["obstacle_avoidance_weight"],
-        "obstacle_avoidance_distance": state["obstacle_avoidance_distance"],
-        "obstacle_positions": state["obstacles"]["positions"],
-        "obstacle_radii": state["obstacles"]["radii"],
+        "avoidance_weight": settings["avoidance_weight"],
+        "alignment_weight": settings["alignment_weight"],
+        "cohesion_weight": settings["cohesion_weight"],
+        "chase_weight": settings["chase_weight"],
+        "obstacle_avoidance_weight": settings["obstacle_avoidance_weight"],
+        "obstacle_avoidance_distance": settings["obstacle_avoidance_distance"],
+        "obstacle_positions": settings["obstacles"]["positions"],
+        "obstacle_radii": settings["obstacles"]["radii"],
     }
-    for behaviour in behaviours:
-        signature = inspect.signature(behaviour)
+    for behavior in behaviors:
+        signature = inspect.signature(behavior)
 
         kwargs = {
             name: available_args[name]
@@ -115,7 +116,7 @@ def boids_update(
             if name in available_args
         }
 
-        accelerations += behaviour(**kwargs)
+        accelerations += behavior(**kwargs)
 
     # Limit acceleration per boid
     acc_magnitudes = np.linalg.norm(accelerations, axis=1)
@@ -124,25 +125,25 @@ def boids_update(
         max_acceleration / acc_magnitudes[over_accelerators, np.newaxis]
     )
 
-    new_velocities = velocities + accelerations
+    velocities = velocities + accelerations
 
     # Limit maximum speed per boid
-    speeds = np.linalg.norm(new_velocities, axis=1)
+    speeds = np.linalg.norm(velocities, axis=1)
     over_speeders = speeds > max_speed
-    new_velocities[over_speeders] *= max_speed / speeds[over_speeders, np.newaxis]
-
+    velocities[over_speeders] *= max_speed / speeds[over_speeders, np.newaxis]
     # Enforce minimum speed per boid
-    speeds = np.linalg.norm(new_velocities, axis=1)
     under_speeders = speeds < min_speed
-    new_velocities[under_speeders] *= min_speed / speeds[under_speeders, np.newaxis]
+    velocities[under_speeders] *= min_speed / speeds[under_speeders, np.newaxis]
 
     # Update positions with periodic boundary conditions
-    new_positions = (positions + new_velocities) % domain_size
+    positions = (positions + velocities) % domain_size
 
-    return new_positions, new_velocities
+    boids_state["accelerations"] = accelerations
+    boids_state["velocities"] = velocities
+    boids_state["positions"] = positions
 
 
-@numba.njit(parallel=True, cache=True)
+@numba.njit(cache=True)
 def __compute_vision_mask(
     visibility: np.ndarray,
     positions: np.ndarray,
@@ -159,8 +160,6 @@ def __compute_vision_mask(
     each neighbour is within the observing boid's vision angle. Accounts
     for periodic boundary conditions and stores results in the provided
     flattened visibility array.
-
-    Computation is parallelized across boids using Numba.
 
     Args:
         visibility (np.ndarray): Boolean array storing neighbour visibility.
