@@ -15,6 +15,12 @@ def main():
         metavar="FILE",
         help="Export the matplotlib simulation animation as an MP4 file.",
     )
+    parser.add_argument(
+        "--plot",
+        choices=["app", "matplotlib"],
+        default="app",
+        help="Visualization backend (default: app).",
+    )
 
     args = parser.parse_args()
 
@@ -49,9 +55,12 @@ def main():
             ]
         )
 
-    boids_plot_initialize()
-    boids_plot_update(update)
-    boids_plot_show(args.export)
+    if args.plot == "app":
+        boids_app_show(update)
+    else:
+        boids_plot_initialize()
+        boids_plot_update(update)
+        boids_plot_show(args.export)
 
 
 if __name__ == "__main__":

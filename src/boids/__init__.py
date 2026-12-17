@@ -12,6 +12,7 @@ from .behaviors import (
 )
 from .plot import boids_plot_initialize, boids_plot_show, boids_plot_update
 from .config import boids_load_settings
+from .app import boids_app_show
 
 __all__ = [
     "boids_initialize",
@@ -27,6 +28,7 @@ __all__ = [
     "boids_plot_update",
     "boids_plot_show",
     "boids_load_settings",
+    "boids_app_show",
 ]
 
 __version__ = version("boids")

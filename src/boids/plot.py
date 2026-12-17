@@ -194,7 +194,7 @@ def __draw_domain(ax, domain_size):
 
 
 @profile
-def __animate(frame):
+def boids_plot_animate(frame):
     """Update the boids simulation visualization for one animation frame.
 
     This function advances the simulation by calling the registered
@@ -279,7 +279,7 @@ def __animate(frame):
         print_profiles()
 
 
-def boids_plot_initialize():
+def boids_plot_initialize(fig=None, ax=None):
     """Initialize the 3D visualization of the boids simulation.
 
     Creates the Matplotlib figure and configures the 3D axes.
@@ -290,7 +290,8 @@ def boids_plot_initialize():
     __plot_parameters dictionary for subsequent animation updates.
 
     Args:
-        None
+        fig: pre-exisiting matplotlib fig, potentially created by app.py
+        ax: pre-exisiting matplotlib ax, potentially created by app.py
 
     Returns:
         None
@@ -307,8 +308,11 @@ def boids_plot_initialize():
     avoidance_distance = settings["obstacle_avoidance_distance"]
 
     # Create figure.
-    fig = plt.figure(figsize=(13, 10), facecolor="#171923")
-    ax = fig.add_subplot(111, projection="3d")
+    if fig is None:
+        fig = plt.figure(figsize=(13, 10), facecolor="#171923")
+    if ax is None:
+        ax = fig.add_subplot(111, projection="3d")
+
     ax.set_facecolor("#171923")
 
     # Configure the 3D scene.
