@@ -18,6 +18,7 @@ from matplotlib.figure import Figure
 
 from boids import config, plot
 from boids.entities import boids_initialize
+from boids.config import ACCEPTABLE_RANGES
 
 
 class BoidsApplication(QMainWindow):
@@ -122,20 +123,29 @@ class BoidsApplication(QMainWindow):
         self.sliders = {}
 
         parameters = [
-            ("αev", 0, 100, 30),
-            ("αal", 0, 100, 30),
-            ("αco", 0, 100, 30),
-            ("rp", 0, 100, 20),
-            ("θp", 0, 180, 90),
+            "avoidance_weight",
+            "alignment_weight",
+            "cohesion_weight",
+            "chase_weight",
+            "flee_weight",
+            "vision_range",
+            "vision_angle",
+            "danger_radius",
         ]
 
-        for name, minimum, maximum, default in parameters:
+        for name in parameters:
+            minimum, maximum = ACCEPTABLE_RANGES[name]
+            default = config.boids_settings[name]
+
+            scale = 100 if isinstance(default, float) else 1
+
             self.__add_slider(
                 controls,
                 name,
-                minimum,
-                maximum,
-                default,
+                int(minimum * scale),
+                int(maximum * scale),
+                scale,
+                int(default * scale),
             )
 
         controls.addStretch()
@@ -159,6 +169,7 @@ class BoidsApplication(QMainWindow):
         name,
         minimum,
         maximum,
+        scale,
         default,
     ):
         """Add a labelled parameter slider."""
@@ -166,17 +177,21 @@ class BoidsApplication(QMainWindow):
         header = QHBoxLayout()
 
         label = QLabel(name)
-        value = QLabel(str(default))
+        value_label = QLabel(str(default / scale))
 
         header.addWidget(label)
         header.addStretch()
-        header.addWidget(value)
+        header.addWidget(value_label)
 
         slider = QSlider(Qt.Orientation.Horizontal)
         slider.setRange(minimum, maximum)
         slider.setValue(default)
 
-        slider.valueChanged.connect(lambda v, lbl=value: lbl.setText(str(v)))
+        def on_value_changed(value, name=name, scale=scale):
+            config.boids_settings[name] = value / scale
+            value_label.setText(f"{config.boids_settings[name]:.2f}")
+
+        slider.valueChanged.connect(on_value_changed)
 
         layout.addLayout(header)
         layout.addWidget(slider)

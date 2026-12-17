@@ -11,15 +11,15 @@ def main():
     )
     parser.add_argument("file", nargs="?", help="Path to the settings.json file.")
     parser.add_argument(
-        "--export",
-        metavar="FILE",
-        help="Export the matplotlib simulation animation as an MP4 file.",
-    )
-    parser.add_argument(
         "--plot",
         choices=["app", "matplotlib"],
         default="app",
         help="Visualization backend (default: app).",
+    )
+    parser.add_argument(
+        "--export",
+        metavar="FILE",
+        help="Export the matplotlib simulation animation as an MP4 file. Only works with --plot matplotlib",
     )
 
     args = parser.parse_args()

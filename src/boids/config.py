@@ -37,7 +37,7 @@ ACCEPTABLE_RANGES = {
     "min_speed": (0.01, 100.0),
     "max_speed": (0.01, 100.0),
     "max_acceleration": (0.01, 100.0),
-    "vision_range": (0.1, 10000.0),
+    "vision_range": (0.1, 100.0),
     "vision_angle": (0.0, 360.0),
     "avoidance_weight": (0.0, 10.0),
     "alignment_weight": (0.0, 10.0),
