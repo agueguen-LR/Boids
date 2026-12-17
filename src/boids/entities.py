@@ -102,6 +102,8 @@ def boids_update(
         "alignment_weight": settings["alignment_weight"],
         "cohesion_weight": settings["cohesion_weight"],
         "chase_weight": settings["chase_weight"],
+        "flee_weight": settings["chase_weight"],
+        "danger_radius": settings["danger_radius"],
         "obstacle_avoidance_weight": settings["obstacle_avoidance_weight"],
         "obstacle_avoidance_distance": settings["obstacle_avoidance_distance"],
         "obstacle_positions": settings["obstacles"]["positions"],

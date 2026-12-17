@@ -2,18 +2,7 @@ import numpy as np
 import argparse
 import sys
 
-from boids import (
-    boids_load_settings,
-    boids_initialize,
-    boids_update,
-    boids_behavior_avoid,
-    boids_behavior_align,
-    boids_behavior_cohere,
-    boids_behavior_avoid_obstacles,
-    boids_plot_initialize,
-    boids_plot_update,
-    boids_plot_show,
-)
+from boids import *
 
 
 def main():
@@ -48,6 +37,7 @@ def main():
                 boids_behavior_avoid,
                 boids_behavior_align,
                 boids_behavior_cohere,
+                boids_behavior_flee,
                 boids_behavior_avoid_obstacles,
             ]
         )

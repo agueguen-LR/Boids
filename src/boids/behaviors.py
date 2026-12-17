@@ -237,3 +237,65 @@ def boids_behavior_avoid_obstacles(
                 acceleration[i] += strength * direction
 
     return acceleration
+
+
+@numba.njit(cache=True)
+def boids_behavior_flee(
+    positions: np.ndarray,
+    velocities: np.ndarray,
+    boid_types: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    domain_size: float,
+    danger_radius: float,
+    flee_weight: float,
+) -> np.ndarray:
+    """
+    Calculate prey fleeing acceleration from nearby predators.
+
+    Args:
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers, shape (num_boids,).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        domain_size: Length of the cubic simulation domain.
+        danger_radius: Predator detection radius.
+        flee_weight: Fleeing acceleration weight.
+
+    Returns:
+        Fleeing accelerations, shape (num_boids, 3).
+    """
+    acceleration = np.zeros_like(velocities)
+    danger_radius_sq = danger_radius**2
+
+    for i in numba.prange(len(positions)):
+        # Only prey flee.
+        if boid_types[i] != 0:
+            continue
+
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
+
+            # Only consider predators.
+            if boid_types[neighbor] != 1:
+                continue
+
+            relative = positions[neighbor] - positions[i]
+            relative -= domain_size * np.round(relative / domain_size)
+
+            distance_sq = np.dot(relative, relative)
+
+            if distance_sq == 0 or distance_sq > danger_radius_sq:
+                continue
+
+            acceleration[i] -= relative / distance_sq
+
+        magnitude = np.linalg.norm(acceleration[i])
+        if magnitude != 0:
+            acceleration[i] *= flee_weight / magnitude
+
+    return acceleration
