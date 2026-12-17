@@ -8,7 +8,9 @@ from boids import config
 def boids_behavior_avoid(
     positions: np.ndarray,
     velocities: np.ndarray,
-    vision_mask: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    neighbor_visibility: np.ndarray,
     domain_size: float,
     avoidance_weight: float,
 ) -> np.ndarray:
@@ -28,7 +30,12 @@ def boids_behavior_avoid(
     acceleration = np.zeros_like(velocities)
 
     for i in numba.prange(len(positions)):
-        neighbors = positions[vision_mask[i]]
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        visible = neighbor_visibility[start:end]
+        neighbors = positions[neighbor_indices[start:end][visible]]
+
         if len(neighbors) == 0:
             continue
 
@@ -47,7 +54,9 @@ def boids_behavior_avoid(
 def boids_behavior_align(
     positions: np.ndarray,
     velocities: np.ndarray,
-    vision_mask: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    neighbor_visibility: np.ndarray,
     alignment_weight: float,
 ) -> np.ndarray:
     """
@@ -65,11 +74,16 @@ def boids_behavior_align(
     acceleration = np.zeros_like(velocities)
 
     for i in numba.prange(len(positions)):
-        neighbors = velocities[vision_mask[i]]
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        visible = neighbor_visibility[start:end]
+        neighbors = neighbor_indices[start:end][visible]
+
         if len(neighbors) == 0:
             continue
 
-        average_velocity = np.sum(neighbors, axis=0) / len(neighbors)
+        average_velocity = np.sum(velocities[neighbors], axis=0) / len(neighbors)
         acceleration[i] = average_velocity - velocities[i]
         magnitude = np.linalg.norm(acceleration[i])
         acceleration[i] *= alignment_weight / magnitude
@@ -81,7 +95,9 @@ def boids_behavior_align(
 def boids_behavior_cohere(
     positions: np.ndarray,
     velocities: np.ndarray,
-    vision_mask: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    neighbor_visibility: np.ndarray,
     domain_size: float,
     cohesion_weight: float,
 ) -> np.ndarray:
@@ -101,16 +117,21 @@ def boids_behavior_cohere(
     acceleration = np.zeros_like(velocities)
 
     for i in numba.prange(len(positions)):
-        neighbors = positions[vision_mask[i]]
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        visible = neighbor_visibility[start:end]
+        neighbors = neighbor_indices[start:end][visible]
+
         if len(neighbors) == 0:
             continue
 
         # take periodic boundary conditions into account when
         # calculating the center of mass
-        relative = neighbors - positions[i]
+        relative = positions[neighbors] - positions[i]
         relative -= domain_size * np.round(relative / domain_size)
         center_of_mass = np.sum(relative, axis=0) / len(relative)
-        acceleration[i] = center_of_mass - positions[i]
+        acceleration[i] = center_of_mass
         magnitude = np.linalg.norm(acceleration[i])
         acceleration[i] *= cohesion_weight / magnitude
 
@@ -137,7 +158,7 @@ def boids_behavior_avoid_obstacles(
         obstacle_radii: (num_obstacles,) obstacle radii.
         domain_size: Periodic cubic domain size.
         obstacle_avoidance_weight: Strength of obstacle avoidance acceleration.
-        odstacle_avoidance_distance: Distance at which obstacle avoidance starts.
+        obstacle_avoidance_distance: Distance at which obstacle avoidance starts.
 
     Returns:
         (num_boids, 3) avoidance acceleration.

@@ -6,6 +6,8 @@ import inspect
 
 from boids import config
 
+from boids.profiler import profile
+
 
 def boids_initialize(count: int) -> tuple[np.ndarray, np.ndarray]:
     """
@@ -32,21 +34,30 @@ def boids_initialize(count: int) -> tuple[np.ndarray, np.ndarray]:
     return positions, velocities
 
 
+@profile
 def boids_update(
     behaviours: list[Callable], positions: np.ndarray, velocities: np.ndarray
 ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Update the positions and velocities of the boids based on their behaviors.
+    Update boid positions and velocities according to their behaviours.
+
+    Computes neighbouring boids using a KDTree, determines their visibility
+    based on each boid's field of view, and accumulates accelerations from
+    the provided behaviour functions.
+
+    Applies acceleration and speed limits before updating positions with
+    periodic boundary conditions.
 
     Args:
-        behaviors (list[Callable]): A list of behavior functions that define how the boids interact with each other.
-        positions (np.ndarray): A numpy array of shape (num_boids, 3) representing the current positions of the boids.
-        velocities (np.ndarray): A numpy array of shape (num_boids, 3) representing the current velocities of the boids.
+        behaviours (list[Callable]): Behaviour functions used to calculate
+            boid accelerations.
+        positions (np.ndarray): Current boid positions, shape (num_boids, 3).
+        velocities (np.ndarray): Current boid velocities, shape (num_boids, 3).
 
     Returns:
-        tuple[np.ndarray, np.ndarray]: A tuple containing two numpy arrays:
-            - new_positions: A numpy array of shape (num_boids, 3) representing the updated positions of the boids.
-            - new_velocities: A numpy array of shape (num_boids, 3) representing the updated velocities of the boids.
+        tuple[np.ndarray, np.ndarray]:
+            - Updated positions, shape (num_boids, 3).
+            - Updated velocities, shape (num_boids, 3).
     """
     state = config.boids_state
     domain_size = state["domain_size"]
@@ -59,24 +70,32 @@ def boids_update(
     # nearby is calculated outside of the compute_vision_masks function
     # because kdtree is incompatible with numba's nopython compilation
     nearby = KDTree(positions, boxsize=domain_size).query_ball_point(
-        positions, vision_range, workers=-1
+        positions, vision_range, workers=1
     )  # periodic boundary from boxsize parameter
     # nearby[i] contains the indices of boids within vision_range of boid i.
 
     # Convert neighbour lists to flattened representation for numba compatibility
-    offsets = np.zeros(len(nearby) + 1, dtype=np.int64)
-    indices = np.concatenate(nearby).astype(np.int64)
-    offsets[1:] = np.cumsum([len(n) for n in nearby])
-
-    vision_mask = __compute_vision_masks(
-        positions, velocities, indices, offsets, vision_angle, domain_size
+    neighbor_offsets = np.zeros(len(nearby) + 1, dtype=np.int64)
+    neighbor_indices = np.concatenate(nearby).astype(np.int64)
+    neighbor_offsets[1:] = np.cumsum([len(n) for n in nearby])
+    neighbor_visibility = np.zeros_like(neighbor_indices, dtype=bool)
+    __compute_vision_mask(
+        neighbor_visibility,
+        positions,
+        velocities,
+        neighbor_indices,
+        neighbor_offsets,
+        vision_angle,
+        domain_size,
     )
 
     accelerations = np.zeros_like(velocities)
     available_args = {
         "positions": positions,
         "velocities": velocities,
-        "vision_mask": vision_mask,
+        "neighbor_indices": neighbor_indices,
+        "neighbor_offsets": neighbor_offsets,
+        "neighbor_visibility": neighbor_visibility,
         "domain_size": domain_size,
         "avoidance_weight": state["avoidance_weight"],
         "alignment_weight": state["alignment_weight"],
@@ -124,50 +143,65 @@ def boids_update(
 
 
 @numba.njit(parallel=True, cache=True)
-def __compute_vision_masks(
+def __compute_vision_mask(
+    visibility: np.ndarray,
     positions: np.ndarray,
     velocities: np.ndarray,
     indices: np.ndarray,
     offsets: np.ndarray,
     vision_angle: float,
     domain_size: float,
-) -> np.ndarray:
+):
     """
-    Compute the vision masks for each boid based on their positions and velocities.
+    Compute the visibility of neighbouring boids based on their field of view.
+
+    Uses relative positions and velocity directions to determine whether
+    each neighbour is within the observing boid's vision angle. Accounts
+    for periodic boundary conditions and stores results in the provided
+    flattened visibility array.
+
+    Computation is parallelized across boids using Numba.
 
     Args:
-        positions (np.ndarray): A numpy array of shape (num_boids, 3) representing the current positions of the boids.
-        velocities (np.ndarray): A numpy array of shape (num_boids, 3) representing the current velocities of the boids.
-        indices (np.ndarray): A flattened numpy array containing the indices of nearby boids for each boid.
-        offsets (np.ndarray): A numpy array containing the starting index of each boid's neighbors in the `indices` array.
-        vision_angle (float): The vision angle in degrees that defines the field of view for each boid.
-        domain_size (float): The size of the 3D domain in which the boids are moving.
+        visibility (np.ndarray): Boolean array storing neighbour visibility.
+        positions (np.ndarray): Boid positions, shape (num_boids, 3).
+        velocities (np.ndarray): Boid velocities, shape (num_boids, 3).
+        indices (np.ndarray): Flattened array of neighbour indices.
+        offsets (np.ndarray): Neighbour array offsets for each boid.
+        vision_angle (float): Field-of-view angle in degrees.
+        domain_size (float): Length of the cubic simulation domain.
 
     Returns:
-        np.ndarray: A boolean numpy array of shape (num_boids, num_boids) where each element indicates whether a boid is within the vision range and angle of another boid.
+        None: Results are written directly into visibility.
     """
-    num_boids = positions.shape[0]
 
-    vision_mask = np.zeros((num_boids, num_boids), dtype=np.bool_)
+    num_boids = positions.shape[0]
     angle_threshold = np.cos(np.radians(vision_angle / 2))
 
     for i in numba.prange(num_boids):
-        # Get this boid's neighbours
-        neighbors = indices[offsets[i] : offsets[i + 1]]
-        neighbors = neighbors[neighbors != i]
+        start = offsets[i]
+        end = offsets[i + 1]
 
-        if len(neighbors) == 0:
+        if start == end:
             continue
 
-        relative_positions = positions[neighbors] - positions[i]
-        # Apply minimum-image convention to get the shortest displacement
-        # across periodic boundaries.
-        relative_positions -= domain_size * np.round(relative_positions / domain_size)
         direction = velocities[i] / np.linalg.norm(velocities[i])
 
-        distances = np.sqrt(np.sum(relative_positions**2, axis=1))
-        cos_angles = (relative_positions @ direction) / distances
+        for j in range(start, end):
+            neighbor = indices[j]
 
-        vision_mask[i, neighbors] = cos_angles >= angle_threshold
+            # Ignore self.
+            if neighbor == i:
+                continue
 
-    return vision_mask
+            relative = positions[neighbor] - positions[i]
+            # Periodic boundaries.
+            relative -= domain_size * np.round(relative / domain_size)
+
+            distance = np.linalg.norm(relative)
+
+            if distance == 0:
+                continue
+
+            cos_angle = np.dot(relative, direction) / distance
+            visibility[j] = cos_angle >= angle_threshold

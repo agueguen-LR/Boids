@@ -2,8 +2,10 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
 import numpy as np
 from typing import Callable
+import time
 
 from boids import config
+from boids.profiler import print_profiles, profile
 
 __plot_parameters: dict = {}
 
@@ -190,6 +192,7 @@ def __draw_domain(ax, domain_size):
         )
 
 
+@profile
 def __animate(frame):
     """Update the boids simulation visualization for one animation frame.
 
@@ -203,6 +206,17 @@ def __animate(frame):
     Returns:
         None
     """
+
+    # Calculate FPS.
+    current_time = time.perf_counter()
+    previous_time = __plot_parameters.get("previous_time", current_time)
+    delta_time = current_time - previous_time
+    if delta_time > 0:
+        instantaneous_fps = 1.0 / delta_time
+        # Smooth FPS fluctuations using exponential moving average.
+        previous_fps = __plot_parameters["fps"]
+        __plot_parameters["fps"] = 0.9 * previous_fps + 0.1 * instantaneous_fps
+    __plot_parameters["previous_time"] = current_time
 
     __plot_parameters["update_func"]()
 
@@ -255,7 +269,12 @@ def __animate(frame):
         arrow_length_ratio=0.35,
     )
 
-    __plot_parameters["frame_text"].set_text(f"Frame: {frame}")
+    __plot_parameters["frame_text"].set_text(
+        f"Frame: {frame} | FPS: {__plot_parameters['fps']:.1f}"
+    )
+
+    if frame % 100 == 0:
+        print_profiles()
 
 
 def boids_plot_initialize():
@@ -370,13 +389,15 @@ def boids_plot_initialize():
         arrow_length_ratio=0.35,
     )
 
-    # Frame counter.
+    # Frame and FPS counter.
+    __plot_parameters["fps"] = 0.0
     __plot_parameters["frame_text"] = fig.text(
         0.02,
         0.95,
-        "Frame: 0",
+        "Frame: 0 | FPS: 0.0",
         color="white",
         fontsize=12,
+        fontweight="bold",
     )
 
     ax.set_title(
@@ -422,7 +443,7 @@ def boids_plot_show():
         __plot_parameters["fig"],
         __animate,
         frames=1000,
-        interval=30,
+        interval=10,
         blit=False,
         repeat=False,
     )

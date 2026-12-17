@@ -18,6 +18,7 @@ REQUIRED_SETTINGS = {
     "avoidance_weight": (int, float),
     "alignment_weight": (int, float),
     "cohesion_weight": (int, float),
+    "chase_weight": (int, float),
     "obstacle_avoidance_weight": (int, float),
     "obstacle_avoidance_distance": (int, float),
     "obstacles": list,
@@ -37,6 +38,7 @@ ACCEPTABLE_RANGES = {
     "avoidance_weight": (0.0, 10.0),
     "alignment_weight": (0.0, 10.0),
     "cohesion_weight": (0.0, 10.0),
+    "chase_weight": (0.0, 10.0),
     "obstacle_avoidance_weight": (0.0, 10.0),
     "obstacle_avoidance_distance": (0.01, 1000.0),
 }

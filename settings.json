@@ -11,6 +11,7 @@
 	"avoidance_weight": 0.7,
 	"alignment_weight": 0.6,
 	"cohesion_weight": 0.5,
+	"chase_weight": 1.0,
 	"obstacle_avoidance_weight": 10.0,
 	"obstacle_avoidance_distance": 7.5,
 	"obstacles": [
