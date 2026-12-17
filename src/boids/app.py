@@ -23,10 +23,8 @@ from boids.entities import boids_initialize
 class BoidsApplication(QMainWindow):
     """PySide6 application for the boids simulation."""
 
-    def __init__(self, update_func):
+    def __init__(self):
         super().__init__()
-
-        self.update_func = update_func
         self.frame = 0
 
         self.setWindowTitle("Boids Simulation")
@@ -187,9 +185,6 @@ class BoidsApplication(QMainWindow):
 
     def __animate(self):
         """Advance the simulation and refresh the plot."""
-
-        self.update_func()
-
         plot.boids_plot_animate(self.frame)
 
         self.canvas.draw_idle()
@@ -223,16 +218,15 @@ class BoidsApplication(QMainWindow):
         event.accept()
 
 
-def boids_app_show(update_func):
+def boids_app_show():
     """Launch the PySide6 application."""
 
-    plot.boids_plot_update(update_func)
     app = QApplication.instance()
 
     if app is None:
         app = QApplication(sys.argv)
 
-    window = BoidsApplication(update_func)
+    window = BoidsApplication()
     window.show()
 
     return app.exec()

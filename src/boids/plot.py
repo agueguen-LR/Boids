@@ -4,9 +4,8 @@ import numpy as np
 from typing import Callable
 import time
 
-from boids import config
+from boids import config, entities
 from boids.profiler import print_profiles, profile
-from boids import entities
 
 __plot_parameters: dict = {}
 
@@ -207,7 +206,7 @@ def boids_plot_animate(frame):
     Returns:
         None
     """
-
+    entities.boids_update()
     # Calculate FPS.
     current_time = time.perf_counter()
     previous_time = __plot_parameters.get("previous_time", current_time)
@@ -218,8 +217,6 @@ def boids_plot_animate(frame):
         previous_fps = __plot_parameters["fps"]
         __plot_parameters["fps"] = 0.9 * previous_fps + 0.1 * instantaneous_fps
     __plot_parameters["previous_time"] = current_time
-
-    __plot_parameters["update_func"]()
 
     state = entities.boids_state
     settings = config.boids_settings
@@ -419,22 +416,6 @@ def boids_plot_initialize(fig=None, ax=None):
     __plot_parameters["ax"] = ax
 
 
-def boids_plot_update(update: Callable):
-    """Register the simulation update function.
-
-    The provided function is called at each animation frame to
-    advance the boids simulation before updating the visualization.
-
-    Args:
-        update (Callable): Function responsible for updating the
-            simulation state.
-
-    Returns:
-        None
-    """
-    __plot_parameters["update_func"] = update
-
-
 def boids_plot_show(export: str | None = None):
     """Create and display the animated boids simulation.
 
@@ -451,7 +432,7 @@ def boids_plot_show(export: str | None = None):
     """
     ani = FuncAnimation(
         __plot_parameters["fig"],
-        __animate,
+        boids_plot_animate,
         frames=100,
         interval=10,
         blit=False,

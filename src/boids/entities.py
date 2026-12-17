@@ -36,10 +36,22 @@ def boids_initialize():
     )
 
 
+def boids_register_behaviors(behaviors: list[Callable]):
+    """Register the behavior functions used by the boids simulation.
+
+    Args:
+        behaviors (list[Callable]): Behavior functions applied
+            during each simulation update.
+
+    Returns:
+        None
+    """
+    global boids_state
+    boids_state["behaviors"] = behaviors
+
+
 @profile
-def boids_update(
-    behaviors: list[Callable],
-):
+def boids_update():
     """
     Update boid positions and velocities according to their behaviours.
 
@@ -49,10 +61,6 @@ def boids_update(
 
     Applies acceleration and speed limits before updating positions with
     periodic boundary conditions.
-
-    Args:
-        behaviors (list[Callable]): Behaviour functions used to calculate
-            boid accelerations.
     """
     global boids_state
     positions = boids_state["positions"]
@@ -110,7 +118,7 @@ def boids_update(
         "obstacle_positions": settings["obstacles"]["positions"],
         "obstacle_radii": settings["obstacles"]["radii"],
     }
-    for behavior in behaviors:
+    for behavior in boids_state["behaviors"]:
         signature = inspect.signature(behavior)
 
         kwargs = {

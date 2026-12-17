@@ -40,26 +40,22 @@ def main():
         sys.exit(1)
 
     boids_initialize()
-
-    # Per frame update function for displaying animations
-    def update():
-        boids_update(
-            [
-                boids_behavior_avoid,
-                boids_behavior_align,
-                boids_behavior_cohere,
-                boids_behavior_flee,
-                # boids_behavior_chase,
-                boids_behavior_intercept,
-                boids_behavior_avoid_obstacles,
-            ]
-        )
+    boids_register_behaviors(
+        [
+            boids_behavior_avoid,
+            boids_behavior_align,
+            boids_behavior_cohere,
+            boids_behavior_flee,
+            # boids_behavior_chase,
+            boids_behavior_intercept,
+            boids_behavior_avoid_obstacles,
+        ]
+    )
 
     if args.plot == "app":
-        boids_app_show(update)
+        boids_app_show()
     else:
         boids_plot_initialize()
-        boids_plot_update(update)
         boids_plot_show(args.export)
 
 
