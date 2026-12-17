@@ -3,7 +3,7 @@ import math
 import json
 import sys
 
-boids_settings = {}
+boids_state: dict = {}
 
 REQUIRED_SETTINGS = {
     "prey_count": int,
@@ -128,7 +128,7 @@ def load_settings(file_path: str) -> None:
         ValueError: If the file does not exist, is not valid JSON, or does not contain the required settings.
     """
 
-    global boids_settings
+    global boids_state
 
     try:
         with open(file_path, "r", encoding="utf-8") as f:
@@ -180,4 +180,4 @@ def load_settings(file_path: str) -> None:
         "radii": obstacle_radii,
     }
 
-    boids_settings = settings
+    boids_state = settings

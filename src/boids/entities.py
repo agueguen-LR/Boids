@@ -21,7 +21,7 @@ def boids_initialize(count: int) -> tuple[np.ndarray, np.ndarray]:
             - velocities: A numpy array of shape (num_boids, 3) representing the
               initial velocities of the boids in 3D space.
     """
-    domain_size = config.boids_settings.get("domain_size", 10.0)
+    domain_size = config.boids_state["domain_size"]
 
     # random positions within the domain size
     positions = np.random.rand(count, 3) * domain_size
@@ -48,12 +48,13 @@ def boids_update(
             - new_positions: A numpy array of shape (num_boids, 3) representing the updated positions of the boids.
             - new_velocities: A numpy array of shape (num_boids, 3) representing the updated velocities of the boids.
     """
-    domain_size = config.boids_settings.get("domain_size", 10.0)
-    min_speed = config.boids_settings.get("min_speed", 0.1)
-    max_speed = config.boids_settings.get("max_speed", 1.0)
-    max_acceleration = config.boids_settings.get("max_acceleration", 0.1)
-    vision_range = config.boids_settings.get("vision_range", 1.0)
-    vision_angle = config.boids_settings.get("vision_angle", 180.0)
+    state = config.boids_state
+    domain_size = state["domain_size"]
+    min_speed = state["min_speed"]
+    max_speed = state["max_speed"]
+    max_acceleration = state["max_acceleration"]
+    vision_range = state["vision_range"]
+    vision_angle = state["vision_angle"]
 
     # nearby is calculated outside of the compute_vision_masks function
     # because kdtree is incompatible with numba's nopython compilation
@@ -77,15 +78,14 @@ def boids_update(
         "velocities": velocities,
         "vision_mask": vision_mask,
         "domain_size": domain_size,
-        "avoidance_weight": config.boids_settings["avoidance_weight"],
-        "alignment_weight": config.boids_settings["alignment_weight"],
-        "cohesion_weight": config.boids_settings["cohesion_weight"],
-        "obstacle_avoidance_weight": config.boids_settings["obstacle_avoidance_weight"],
-        "obstacle_avoidance_distance": config.boids_settings[
-            "obstacle_avoidance_distance"
-        ],
-        "obstacle_positions": config.boids_settings["obstacles"]["positions"],
-        "obstacle_radii": config.boids_settings["obstacles"]["radii"],
+        "avoidance_weight": state["avoidance_weight"],
+        "alignment_weight": state["alignment_weight"],
+        "cohesion_weight": state["cohesion_weight"],
+        "chase_weight": state["chase_weight"],
+        "obstacle_avoidance_weight": state["obstacle_avoidance_weight"],
+        "obstacle_avoidance_distance": state["obstacle_avoidance_distance"],
+        "obstacle_positions": state["obstacles"]["positions"],
+        "obstacle_radii": state["obstacles"]["radii"],
     }
     for behaviour in behaviours:
         signature = inspect.signature(behaviour)
