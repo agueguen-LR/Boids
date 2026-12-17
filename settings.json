@@ -2,6 +2,7 @@
 	"prey_count": 100,
 	"predator_count": 5,
 	"domain_size": 100.0,
+	"frames": 1500,
 	"initial_velocity": 0.5,
 	"min_speed": 0.5,
 	"max_speed": 2.0,

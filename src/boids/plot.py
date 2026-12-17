@@ -272,7 +272,7 @@ def boids_plot_animate(frame):
         f"Frame: {frame} | FPS: {__plot_parameters['fps']:.1f}"
     )
 
-    if frame % 100 == 0:
+    if frame % 100 == 0 and frame != 0:
         print_profiles()
 
 
@@ -433,7 +433,7 @@ def boids_plot_show(export: str | None = None):
     ani = FuncAnimation(
         __plot_parameters["fig"],
         boids_plot_animate,
-        frames=100,
+        frames=config.boids_settings["frames"],
         interval=10,
         blit=False,
         repeat=False,

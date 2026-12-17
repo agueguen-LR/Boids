@@ -54,6 +54,8 @@ def main():
 
     if args.plot == "app":
         boids_app_show()
+        if args.export:
+            print("WARNING, mp4 exporting only works with --plot matplotlib")
     else:
         boids_plot_initialize()
         boids_plot_show(args.export)
