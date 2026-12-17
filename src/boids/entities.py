@@ -11,8 +11,21 @@ boids_state = {}
 
 
 def boids_initialize():
-    """
-    Initialize the positions of the boids in a 3D space.
+    """Initialize boid positions, velocities, accelerations, and types.
+
+    Randomly distributes prey and predators within the 3D simulation
+    domain and assigns each boid a random unit velocity vector.
+
+    Updates the global ``boids_state`` dictionary with:
+        - ``positions``: Boid positions, shape (num_boids, 3).
+        - ``velocities``: Unit velocity vectors, shape (num_boids, 3).
+        - ``accelerations``: Zero-initialized accelerations,
+          shape (num_boids, 3).
+        - ``types``: Boid type identifiers (0 for prey, 1 for
+          predators), shape (num_boids,).
+
+    Returns:
+        None
     """
     global boids_state
     settings = config.boids_settings

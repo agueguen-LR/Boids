@@ -1,5 +1,7 @@
 __pycache__/
 *.mp4
+docs/build
+docs/source/api
 
 # pixi environments
 .pixi/*

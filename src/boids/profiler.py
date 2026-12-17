@@ -14,7 +14,29 @@ _profiles = defaultdict(
 
 
 def profile(func):
-    """Measure and record function execution time."""
+    """Decorator that measures and records function execution times.
+
+    Wraps a function to measure its execution duration using
+    ``time.perf_counter()``. Execution statistics are accumulated
+    in the global ``_profiles`` dictionary, indexed by the function's
+    qualified name.
+
+    Statistics are recorded even if the decorated function raises
+    an exception. The original return value and exceptions are
+    preserved.
+
+    Recorded metrics include:
+        - ``calls``: Total number of function invocations.
+        - ``total``: Cumulative execution time in seconds.
+        - ``min``: Shortest recorded execution time in seconds.
+        - ``max``: Longest recorded execution time in seconds.
+
+    Args:
+        func (Callable): Function to profile.
+
+    Returns:
+        Callable: Wrapped function with execution profiling.
+    """
 
     @wraps(func)
     def wrapper(*args, **kwargs):
@@ -35,7 +57,25 @@ def profile(func):
 
 
 def print_profiles(reset=False):
-    """Print accumulated profiling statistics."""
+    """Print accumulated function profiling statistics.
+
+    Displays execution statistics for all profiled functions,
+    sorted by descending cumulative execution time.
+
+    Reported metrics include:
+        - Number of calls.
+        - Average execution time in milliseconds.
+        - Minimum execution time in milliseconds.
+        - Maximum execution time in milliseconds.
+        - Total execution time in milliseconds.
+
+    Args:
+        reset (bool, optional): Whether to clear all accumulated
+            profiling statistics after printing. Defaults to False.
+
+    Returns:
+        None
+    """
 
     print(
         f"\n{'Function':<35}"
