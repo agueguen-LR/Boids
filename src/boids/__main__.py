@@ -49,6 +49,7 @@ def main():
             # boids_behavior_chase,
             boids_behavior_intercept,
             boids_behavior_avoid_obstacles,
+            boids_behavior_drag,
         ]
     )
 

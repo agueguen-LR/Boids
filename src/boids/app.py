@@ -22,9 +22,27 @@ from boids.config import ACCEPTABLE_RANGES
 
 
 class BoidsApplication(QMainWindow):
-    """PySide6 application for the boids simulation."""
+    """Interactive PySide6 application for the boids simulation.
+
+    Embeds the existing Matplotlib 3D visualization alongside a
+    control panel for adjusting simulation parameters and managing
+    playback.
+
+    Attributes:
+        frame (int): Current simulation frame.
+        canvas (FigureCanvasQTAgg): Matplotlib visualization canvas.
+        timer (QTimer): Timer driving simulation updates.
+        sliders (dict): Parameter names mapped to their sliders.
+        play_button (QPushButton): Playback toggle button.
+        status_label (QLabel): Current frame display.
+    """
 
     def __init__(self):
+        """Initialize the application window and simulation.
+
+        Configures the window appearance, creates the user interface,
+        initializes the Matplotlib scene, and starts the animation timer.
+        """
         super().__init__()
         self.frame = 0
 
@@ -88,7 +106,11 @@ class BoidsApplication(QMainWindow):
         self.timer.start(10)
 
     def __initialize_ui(self):
-        """Create the application layout."""
+        """Create the visualization and simulation control panel.
+
+        Sets up the main window layout, embeds the Matplotlib canvas,
+        creates parameter sliders, and adds playback and reset controls.
+        """
 
         central = QWidget()
         self.setCentralWidget(central)
@@ -123,6 +145,9 @@ class BoidsApplication(QMainWindow):
         self.sliders = {}
 
         parameters = [
+            "time_step",
+            "mass",
+            "drag_coefficient",
             "avoidance_weight",
             "alignment_weight",
             "cohesion_weight",
@@ -172,7 +197,19 @@ class BoidsApplication(QMainWindow):
         scale,
         default,
     ):
-        """Add a labelled parameter slider."""
+        """Add a labelled slider for a simulation parameter.
+
+        Connects the slider to the corresponding configuration setting
+        and updates its displayed value whenever it changes.
+
+        Args:
+            layout (QVBoxLayout): Layout receiving the slider controls.
+            name (str): Simulation setting associated with the slider.
+            minimum (int): Minimum slider value.
+            maximum (int): Maximum slider value.
+            scale (float): Conversion factor between slider and setting values.
+            default (int): Initial slider value.
+        """
 
         header = QHBoxLayout()
 
@@ -199,7 +236,11 @@ class BoidsApplication(QMainWindow):
         self.sliders[name] = slider
 
     def __animate(self):
-        """Advance the simulation and refresh the plot."""
+        """Advance the simulation and refresh the visualization.
+
+        Updates the Matplotlib scene, schedules a canvas redraw,
+        and increments the displayed frame counter.
+        """
         plot.boids_plot_animate(self.frame)
 
         self.canvas.draw_idle()
@@ -208,7 +249,11 @@ class BoidsApplication(QMainWindow):
         self.status_label.setText(f"Frame: {self.frame}")
 
     def __toggle_play(self):
-        """Toggle simulation playback."""
+        """Toggle simulation playback.
+
+        Starts or stops the animation timer and updates the playback
+        button label accordingly.
+        """
 
         if self.timer.isActive():
             self.timer.stop()
@@ -218,7 +263,11 @@ class BoidsApplication(QMainWindow):
             self.play_button.setText("⏸  Pause")
 
     def __reset(self):
-        """Reset the simulation."""
+        """Reset the simulation to its initial state.
+
+        Stops playback, reinitializes the boids simulation, resets
+        the frame counter, and resumes playback.
+        """
 
         self.timer.stop()
 
@@ -229,12 +278,24 @@ class BoidsApplication(QMainWindow):
         self.play_button.setText("⏸  Pause")
 
     def closeEvent(self, event):
+        """Stop the animation timer when closing the window.
+
+        Args:
+            event (QCloseEvent): Window close event.
+        """
         self.timer.stop()
         event.accept()
 
 
 def boids_app_show():
-    """Launch the PySide6 application."""
+    """Launch the boids simulation application.
+
+    Creates a QApplication if necessary, displays the main window,
+    and starts the Qt event loop.
+
+    Returns:
+        int: Application exit code.
+    """
 
     app = QApplication.instance()
 

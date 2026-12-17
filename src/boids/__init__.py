@@ -9,6 +9,7 @@ from .behaviors import (
     boids_behavior_flee,
     boids_behavior_chase,
     boids_behavior_intercept,
+    boids_behavior_drag,
 )
 from .plot import boids_plot_initialize, boids_plot_show
 from .config import boids_load_settings
@@ -25,6 +26,7 @@ __all__ = [
     "boids_behavior_chase",
     "boids_behavior_intercept",
     "boids_behavior_avoid_obstacles",
+    "boids_behavior_drag",
     "boids_plot_initialize",
     "boids_plot_show",
     "boids_load_settings",

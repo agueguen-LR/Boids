@@ -69,6 +69,7 @@ def boids_update():
 
     settings = config.boids_settings
     domain_size = settings["domain_size"]
+    time_step = settings["time_step"]
     min_speed = settings["min_speed"]
     max_speed = settings["max_speed"]
     max_acceleration = settings["max_acceleration"]
@@ -107,6 +108,7 @@ def boids_update():
         "neighbor_visibility": neighbor_visibility,
         "domain_size": domain_size,
         "max_speed": max_speed,
+        "drag_coefficient": settings["drag_coefficient"],
         "avoidance_weight": settings["avoidance_weight"],
         "alignment_weight": settings["alignment_weight"],
         "cohesion_weight": settings["cohesion_weight"],
@@ -136,7 +138,7 @@ def boids_update():
         max_acceleration / acc_magnitudes[over_accelerators, np.newaxis]
     )
 
-    velocities = velocities + accelerations
+    velocities = velocities + time_step * (1 / settings["mass"]) * accelerations
 
     # Limit maximum speed per boid
     speeds = np.linalg.norm(velocities, axis=1)
@@ -147,7 +149,7 @@ def boids_update():
     velocities[under_speeders] *= min_speed / speeds[under_speeders, np.newaxis]
 
     # Update positions with periodic boundary conditions
-    positions = (positions + velocities) % domain_size
+    positions = (positions + time_step * velocities) % domain_size
 
     boids_state["accelerations"] = accelerations
     boids_state["velocities"] = velocities

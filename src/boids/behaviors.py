@@ -4,7 +4,7 @@ import numba
 from boids import config
 
 
-@numba.njit(parallel=True, cache=True)
+@numba.njit(cache=True)
 def boids_behavior_avoid(
     positions: np.ndarray,
     velocities: np.ndarray,
@@ -61,7 +61,7 @@ def boids_behavior_avoid(
     return acceleration
 
 
-@numba.njit(parallel=True, cache=True)
+@numba.njit(cache=True)
 def boids_behavior_align(
     positions: np.ndarray,
     velocities: np.ndarray,
@@ -121,7 +121,7 @@ def boids_behavior_align(
     return acceleration
 
 
-@numba.njit(parallel=True, cache=True)
+@numba.njit(cache=True)
 def boids_behavior_cohere(
     positions: np.ndarray,
     velocities: np.ndarray,
@@ -364,7 +364,7 @@ def boids_behavior_chase(
     return acceleration
 
 
-@numba.njit(parallel=True, cache=True)
+@numba.njit(cache=True)
 def boids_behavior_intercept(
     positions: np.ndarray,
     velocities: np.ndarray,
@@ -437,5 +437,29 @@ def boids_behavior_intercept(
         magnitude = np.linalg.norm(predicted_position)
         if magnitude != 0:
             acceleration[i] = predicted_position * chase_weight / magnitude
+
+    return acceleration
+
+
+@numba.njit(cache=True)
+def boids_behavior_drag(
+    velocities: np.ndarray,
+    drag_coefficient: float,
+) -> np.ndarray:
+    """
+    Calculate quadratic aerodynamic drag opposing boid velocities.
+
+    Args:
+        velocities: Boid velocities, shape (num_boids, 3).
+        drag_coefficient: Positive quadratic drag coefficient (γ).
+
+    Returns:
+        (num_boids, 3) drag accelerations.
+    """
+    acceleration = np.zeros_like(velocities)
+
+    for i in numba.prange(len(velocities)):
+        speed = np.sqrt(np.sum(velocities[i] ** 2))
+        acceleration[i] = -drag_coefficient * speed * velocities[i]
 
     return acceleration
