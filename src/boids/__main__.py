@@ -38,6 +38,8 @@ def main():
                 boids_behavior_align,
                 boids_behavior_cohere,
                 boids_behavior_flee,
+                # boids_behavior_chase,
+                boids_behavior_intercept,
                 boids_behavior_avoid_obstacles,
             ]
         )

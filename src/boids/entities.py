@@ -98,6 +98,7 @@ def boids_update(
         "neighbor_offsets": neighbor_offsets,
         "neighbor_visibility": neighbor_visibility,
         "domain_size": domain_size,
+        "max_speed": max_speed,
         "avoidance_weight": settings["avoidance_weight"],
         "alignment_weight": settings["alignment_weight"],
         "cohesion_weight": settings["cohesion_weight"],

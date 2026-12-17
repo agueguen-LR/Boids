@@ -40,8 +40,8 @@ def boids_behavior_avoid(
         for j in range(start, end):
             neighbor = neighbor_indices[j]
 
-            # Only avoid members of same type
-            if boid_types[neighbor] != boid_types[i]:
+            # Only avoid visible members of same type
+            if not neighbor_visibility[j] or boid_types[neighbor] != boid_types[i]:
                 continue
 
             relative = positions[neighbor] - positions[i]
@@ -102,8 +102,8 @@ def boids_behavior_align(
         for j in range(start, end):
             neighbor = neighbor_indices[j]
 
-            # only align with other prey
-            if boid_types[neighbor] != 0:
+            # only align with other visible prey
+            if not neighbor_visibility[j] or boid_types[neighbor] != 0:
                 continue
 
             total_velocity += velocities[neighbor]
@@ -164,8 +164,8 @@ def boids_behavior_cohere(
         for j in range(start, end):
             neighbor = neighbor_indices[j]
 
-            # only cohede with other prey
-            if boid_types[neighbor] != 0:
+            # only cohede with other visible prey
+            if not neighbor_visibility[j] or boid_types[neighbor] != 0:
                 continue
 
             relative = positions[neighbor] - positions[i]
@@ -297,5 +297,145 @@ def boids_behavior_flee(
         magnitude = np.linalg.norm(acceleration[i])
         if magnitude != 0:
             acceleration[i] *= flee_weight / magnitude
+
+    return acceleration
+
+
+@numba.njit(cache=True)
+def boids_behavior_chase(
+    positions: np.ndarray,
+    velocities: np.ndarray,
+    boid_types: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    neighbor_visibility: np.ndarray,
+    domain_size: float,
+    chase_weight: float,
+) -> np.ndarray:
+    """
+    Calculate predator acceleration towards the nearest visible prey.
+
+    Args:
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers (0: prey, 1: predator).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        neighbor_visibility: Visibility flags corresponding to neighbour_indices.
+        domain_size: Length of the cubic simulation domain.
+        chase_weight: Chase acceleration weight.
+
+    Returns:
+        Chase accelerations, shape (num_boids, 3).
+    """
+    acceleration = np.zeros_like(velocities)
+
+    for i in numba.prange(len(positions)):
+        # Only predators chase.
+        if boid_types[i] != 1:
+            continue
+
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        closest_distance_sq = np.inf
+        target_direction = np.zeros(3)
+
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
+
+            # Only consider visible prey.
+            if not neighbor_visibility[j] or boid_types[neighbor] != 0:
+                continue
+
+            relative = positions[neighbor] - positions[i]
+            relative -= domain_size * np.round(relative / domain_size)
+
+            distance_sq = np.dot(relative, relative)
+
+            if distance_sq < closest_distance_sq:
+                closest_distance_sq = distance_sq
+                target_direction = relative
+
+        magnitude = np.linalg.norm(target_direction)
+        if magnitude != 0:
+            acceleration[i] = target_direction * chase_weight / magnitude
+
+    return acceleration
+
+
+@numba.njit(parallel=True, cache=True)
+def boids_behavior_intercept(
+    positions: np.ndarray,
+    velocities: np.ndarray,
+    boid_types: np.ndarray,
+    neighbor_indices: np.ndarray,
+    neighbor_offsets: np.ndarray,
+    neighbor_visibility: np.ndarray,
+    domain_size: float,
+    max_speed: float,
+    chase_weight: float,
+) -> np.ndarray:
+    """
+    Calculate predator acceleration towards the predicted position
+    of the nearest visible prey.
+
+    Args:
+        positions: Boid positions, shape (num_boids, 3).
+        velocities: Boid velocities, shape (num_boids, 3).
+        boid_types: Boid type identifiers (0: prey, 1: predator).
+        neighbor_indices: Flattened neighbour indices.
+        neighbor_offsets: Neighbour offsets for each boid.
+        neighbor_visibility: Visibility flags corresponding to neighbour_indices.
+        domain_size: Length of the cubic simulation domain.
+        max_speed: Maximum predator speed.
+        chase_weight: Chase acceleration weight.
+
+    Returns:
+        Interception accelerations, shape (num_boids, 3).
+    """
+    acceleration = np.zeros_like(velocities)
+
+    for i in numba.prange(len(positions)):
+        # Only predators intercept.
+        if boid_types[i] != 1:
+            continue
+
+        start = neighbor_offsets[i]
+        end = neighbor_offsets[i + 1]
+
+        closest_distance_sq = np.inf
+        target = -1
+        target_relative = np.zeros(3)
+
+        for j in range(start, end):
+            neighbor = neighbor_indices[j]
+
+            # Only consider visible prey.
+            if not neighbor_visibility[j] or boid_types[neighbor] != 0:
+                continue
+
+            relative = positions[neighbor] - positions[i]
+            relative -= domain_size * np.round(relative / domain_size)
+
+            distance_sq = np.dot(relative, relative)
+
+            if distance_sq < closest_distance_sq:
+                closest_distance_sq = distance_sq
+                target = neighbor
+                target_relative = relative
+
+        if target == -1:
+            continue
+
+        distance = np.sqrt(closest_distance_sq)
+        tau = distance / max_speed
+
+        predicted_position = target_relative + velocities[target] * tau
+        predicted_position -= domain_size * np.round(predicted_position / domain_size)
+
+        magnitude = np.linalg.norm(predicted_position)
+        if magnitude != 0:
+            acceleration[i] = predicted_position * chase_weight / magnitude
 
     return acceleration

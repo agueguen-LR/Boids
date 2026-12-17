@@ -7,6 +7,8 @@ from .behaviors import (
     boids_behavior_cohere,
     boids_behavior_avoid_obstacles,
     boids_behavior_flee,
+    boids_behavior_chase,
+    boids_behavior_intercept,
 )
 from .plot import boids_plot_initialize, boids_plot_show, boids_plot_update
 from .config import boids_load_settings
@@ -18,6 +20,8 @@ __all__ = [
     "boids_behavior_align",
     "boids_behavior_cohere",
     "boids_behavior_flee",
+    "boids_behavior_chase",
+    "boids_behavior_intercept",
     "boids_behavior_avoid_obstacles",
     "boids_plot_initialize",
     "boids_plot_update",
