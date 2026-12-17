@@ -1,9 +1,15 @@
 [project]
 authors = [{name = "agueguen-LR", email = "agueguen@proton.me"}]
-dependencies = []
 name = "Boids"
 requires-python = ">= 3.11"
 version = "0.1.0"
+license = { text = "MIT" }
+
+dependencies = [
+    "numba>=0.68.1,<0.69",
+    "matplotlib>=3.11.2,<4",
+    "scipy>=1.18.1,<2",
+]
 
 [project.scripts]
 boids = "boids.__main__:main"
@@ -25,3 +31,4 @@ boids = { path = ".", editable = true }
 scipy = ">=1.18.1,<2"
 matplotlib = ">=3.11.2,<4"
 numba = ">=0.68.1,<0.69"
+ffmpeg = ">=9.1.0,<10"

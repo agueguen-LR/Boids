@@ -10,6 +10,11 @@ def main():
         prog="boids", description="Launch a boids simulation."
     )
     parser.add_argument("file", nargs="?", help="Path to the settings.json file.")
+    parser.add_argument(
+        "--export",
+        metavar="FILE",
+        help="Export the matplotlib simulation animation as an MP4 file.",
+    )
 
     args = parser.parse_args()
 
@@ -46,7 +51,7 @@ def main():
 
     boids_plot_initialize()
     boids_plot_update(update)
-    boids_plot_show()
+    boids_plot_show(args.export)
 
 
 if __name__ == "__main__":

@@ -431,7 +431,7 @@ def boids_plot_update(update: Callable):
     __plot_parameters["update_func"] = update
 
 
-def boids_plot_show():
+def boids_plot_show(export: str | None = None):
     """Create and display the animated boids simulation.
 
     Creates a Matplotlib FuncAnimation instance using the
@@ -439,17 +439,28 @@ def boids_plot_show():
     The animation runs for up to 1000 frames with a 30 ms interval
     between frames.
 
+    Args:
+        export (str | None): Optional MP4 output filename.
+
     Returns:
         None
     """
     ani = FuncAnimation(
         __plot_parameters["fig"],
         __animate,
-        frames=1000,
+        frames=100,
         interval=10,
         blit=False,
         repeat=False,
     )
+
+    if export:
+        ani.save(
+            export,
+            writer="ffmpeg",
+            fps=30,
+            dpi=150,
+        )
 
     plt.tight_layout()
     plt.show()
